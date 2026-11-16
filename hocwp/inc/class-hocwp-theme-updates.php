@@ -249,10 +249,6 @@ if (! class_exists('HOCWP_Theme_Updates')) {
 				cad_debug($body);
 			}
 
-			if (str_contains($url, 'localhost')) {
-				$url = str_replace('http://localhost', HOCWP_THEME_LOCALHOST, $url);
-			}
-
 			// Make request.
 			$raw_response = wp_remote_post(
 				$url,
