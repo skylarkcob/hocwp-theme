@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Themes - Default\n"
-"POT-Creation-Date: 2026-11-04 10:08+0700\n"
-"PO-Revision-Date: 2026-11-04 10:09+0700\n"
+"POT-Creation-Date: 2026-12-03 13:14+0700\n"
+"PO-Revision-Date: 2026-12-03 13:24+0700\n"
 "Last-Translator: Cuong Lai Dinh <laidinhcuongvn@gmail.com>\n"
 "Language-Team: HocWP Team - laidinhcuongvn@gmail.com - www.ldcuong.com\n"
 "Language: vi\n"
@@ -2672,61 +2672,879 @@ msgstr "VR Tour cần nhân giao diện phiên bản %s hoặc mới hơn."
 msgid "The Google API Key has not been provided or is incorrect."
 msgstr "Google API Key không được cung cấp hoặc không đúng."
 
-#: hocwp/inc/check.php:57
-#, php-format
-msgid "[HT Security] %s | %s | IP: %s"
-msgstr "[Bảo mật] %s | %s | IP: %s"
+#: hocwp/inc/check.php:28
+msgid "Unauthorized administrator access blocked"
+msgstr "Đã chặn quyền truy cập quản trị trái phép"
 
-#: hocwp/inc/check.php:94
-msgid "Unauthorized administrator role revoked"
-msgstr "Đã thu hồi quyền quản trị viên trái phép"
-
-#: hocwp/inc/check.php:96
-#, php-format
-msgid "Username: %s | User ID: %d | Source: %s"
-msgstr "Tài khoản: %s | ID người dùng: %d | Nguồn: %s"
-
-#: hocwp/inc/check.php:119
-msgid "Unauthorized administrator login blocked"
-msgstr "Đã chặn đăng nhập quản trị viên trái phép"
-
-#: hocwp/inc/check.php:120 hocwp/inc/check.php:192 hocwp/inc/check.php:220
+#: hocwp/inc/check.php:29 hocwp/inc/check.php:847 hocwp/inc/check.php:928
 #: hocwp/inc/functions-user.php:145
 #, php-format
 msgid "Username: %s"
 msgstr "Tài khoản: %s"
 
-#: hocwp/inc/check.php:125
-msgid "This administrator account is not authorized to log in."
-msgstr "Tài khoản quản trị này không được phép đăng nhập."
-
-#: hocwp/inc/check.php:166
-msgid "Login failed"
-msgstr "Đăng nhập thất bại"
-
-#: hocwp/inc/check.php:168
-#, php-format
-msgid "Username: %s | Error Codes: %s"
-msgstr "Tài khoản: %s | Mã lỗi: %s"
-
-#: hocwp/inc/check.php:191
-msgid "Unauthorized administrator access blocked"
-msgstr "Đã chặn quyền truy cập quản trị trái phép"
-
-#: hocwp/inc/check.php:198
+#: hocwp/inc/check.php:35
 msgid ""
 "This administrator account is not authorized to access the administration "
 "area."
 msgstr ""
 "Tài khoản quản trị viên này không được phép truy cập vào khu vực quản trị."
 
-#: hocwp/inc/check.php:199
+#: hocwp/inc/check.php:36
 msgid "Access Denied"
 msgstr "Quyền truy cập bị từ chối"
 
-#: hocwp/inc/check.php:219
+#: hocwp/inc/check.php:120
+msgid "Email PIN status"
+msgstr "Trạng thái mã PIN email"
+
+#: hocwp/inc/check.php:134
+msgid "Not applicable"
+msgstr "Không áp dụng"
+
+#: hocwp/inc/check.php:139
+msgid "Pending"
+msgstr "Chưa giải quyết"
+
+#: hocwp/inc/check.php:140
+msgid "PIN verified"
+msgstr "Mã PIN đã được xác minh"
+
+#: hocwp/inc/check.php:141
+msgid "Failed"
+msgstr "Thất bại"
+
+#: hocwp/inc/check.php:150
+msgid "Not verified yet"
+msgstr "Chưa được xác minh"
+
+#: hocwp/inc/check.php:240
+msgid "Email two-step verification is not configured correctly."
+msgstr "Xác thực hai bước qua email chưa được cấu hình đúng cách."
+
+#: hocwp/inc/check.php:246
+msgid ""
+"Could not start email verification because response headers were already "
+"sent. Please try again."
+msgstr ""
+"Không thể bắt đầu xác minh email vì tiêu đề phản hồi đã được gửi đi. Vui "
+"lòng thử lại."
+
+#: hocwp/inc/check.php:252
+msgid "A PIN was sent recently. Wait one minute before requesting another."
+msgstr ""
+"Mã PIN đã được gửi gần đây. Vui lòng đợi một phút trước khi yêu cầu mã PIN "
+"khác."
+
+#: hocwp/inc/check.php:258
+#, php-format
+msgid "[%s] Your login verification PIN"
+msgstr "[%s] Mã PIN xác minh đăng nhập của bạn"
+
+#: hocwp/inc/check.php:260
+#, php-format
+msgid ""
+"A login was attempted for the administrator account “%1$s”.\n"
+"\n"
+"Your one-time PIN is: %2$s\n"
+"\n"
+"It expires in 10 minutes. If you did not initiate this login, you can ignore "
+"this message."
+msgstr ""
+"Đã có người cố gắng đăng nhập vào tài khoản quản trị viên “%1$s”.\n"
+"\n"
+"Mã PIN dùng một lần của bạn là: %2$s\n"
+"\n"
+"Mã PIN sẽ hết hạn sau 10 phút. Nếu bạn không phải là người thực hiện đăng "
+"nhập này, bạn có thể bỏ qua thông báo này."
+
+#: hocwp/inc/check.php:268
+msgid ""
+"WordPress could not send the verification PIN. No login was granted; contact "
+"the site administrator."
+msgstr ""
+"WordPress không thể gửi mã PIN xác minh. Không thể đăng nhập; vui lòng liên "
+"hệ với quản trị viên trang web."
+
+#: hocwp/inc/check.php:284
+msgid ""
+"The PIN was sent, but a secure browser challenge could not be created. "
+"Please try logging in again."
+msgstr ""
+"Mã PIN đã được gửi, nhưng không thể tạo xác thực trình duyệt an toàn. Vui "
+"lòng thử đăng nhập lại."
+
+#: hocwp/inc/check.php:289
+msgid ""
+"A verification PIN was sent to the site administrator email. Enter it below "
+"to finish signing in."
+msgstr ""
+"Mã PIN xác thực đã được gửi đến email của quản trị viên trang web. Vui lòng "
+"nhập mã PIN bên dưới để hoàn tất đăng nhập."
+
+#: hocwp/inc/check.php:307
+msgid ""
+"Administrator password authentication must be completed through the "
+"WordPress login page and verified by email PIN."
+msgstr ""
+"Việc xác thực mật khẩu quản trị viên phải được hoàn tất thông qua trang đăng "
+"nhập WordPress và được xác minh bằng mã PIN qua email."
+
+#: hocwp/inc/check.php:329
+msgid ""
+"The verification request expired. Enter your username and password again to "
+"receive a new PIN."
+msgstr ""
+"Yêu cầu xác minh đã hết hạn. Vui lòng nhập lại tên người dùng và mật khẩu để "
+"nhận mã PIN mới."
+
+#: hocwp/inc/check.php:346
+msgid "Enter the verification PIN sent to the site administrator email."
+msgstr ""
+"Nhập mã PIN xác minh đã được gửi đến email của quản trị viên trang web."
+
+#: hocwp/inc/check.php:371
+msgid ""
+"Too many incorrect PIN attempts. Enter your username and password again to "
+"start a new verification."
+msgstr ""
+"Bạn đã nhập sai mã PIN quá nhiều lần. Vui lòng nhập lại tên người dùng và "
+"mật khẩu để bắt đầu xác thực lại."
+
+#: hocwp/inc/check.php:377
+msgid "The verification PIN is incorrect or expired. Please try again."
+msgstr "Mã PIN xác thực không chính xác hoặc đã hết hạn. Vui lòng thử lại."
+
+#: hocwp/inc/check.php:453
+msgid ""
+"Administrator login was rejected because email PIN verification was not "
+"completed."
+msgstr ""
+"Đăng nhập với tư cách quản trị viên bị từ chối do chưa hoàn tất xác minh mã "
+"PIN email."
+
+#: hocwp/inc/check.php:454 hocwp/inc/check.php:487
+msgid "Email verification required"
+msgstr "Cần xác minh email"
+
+#: hocwp/inc/check.php:486
+msgid ""
+"This administrator session was not verified by email PIN. Sign in again and "
+"complete the email verification step."
+msgstr ""
+"Phiên đăng nhập quản trị viên này chưa được xác minh bằng mã PIN email. Vui "
+"lòng đăng nhập lại và hoàn tất bước xác minh email."
+
+#: hocwp/inc/check.php:518
+msgid "Email verification PIN"
+msgstr "Mã PIN xác minh email"
+
+#: hocwp/inc/check.php:523
+msgid "Send a new PIN"
+msgstr "Gửi mã PIN mới"
+
+#: hocwp/inc/check.php:531
+msgid "You are not allowed to manage email two-step verification."
+msgstr "Bạn không được phép quản lý xác thực hai bước qua email."
+
+#: hocwp/inc/check.php:559
+#, php-format
+msgid "[%s] Email PIN verification test"
+msgstr "[%s] Kiểm tra xác minh mã PIN email"
+
+#: hocwp/inc/check.php:561
+#, php-format
+msgid ""
+"Your email two-step verification test PIN is: %s\n"
+"\n"
+"Enter it in the WordPress dashboard within 10 minutes to enable the feature."
+msgstr ""
+"Mã PIN xác thực hai bước email của bạn là: %s\n"
+"\n"
+"Hãy nhập mã này vào bảng điều khiển WordPress trong vòng 10 phút để kích "
+"hoạt tính năng."
+
+#: hocwp/inc/check.php:654
+msgid ""
+"A test PIN was sent. Enter the code from the email to enable two-step login."
+msgstr ""
+"Mã PIN thử nghiệm đã được gửi. Vui lòng nhập mã trong email để kích hoạt xác "
+"thực hai bước."
+
+#: hocwp/inc/check.php:655
+msgid "WordPress could not send the test email. The feature remains disabled."
+msgstr ""
+"WordPress không thể gửi email thử nghiệm. Tính năng này vẫn bị vô hiệu hóa."
+
+#: hocwp/inc/check.php:656
+msgid "The WordPress administrator email address is invalid."
+msgstr "Địa chỉ email quản trị viên WordPress không hợp lệ."
+
+#: hocwp/inc/check.php:657
+msgid "A test PIN was sent recently. Wait one minute before sending another."
+msgstr ""
+"Mã PIN thử nghiệm đã được gửi gần đây. Vui lòng đợi một phút trước khi gửi "
+"mã PIN khác."
+
+#: hocwp/inc/check.php:658
+msgid "The test PIN expired. Send a new test email."
+msgstr "Mã PIN thử nghiệm đã hết hạn. Vui lòng gửi lại email thử nghiệm mới."
+
+#: hocwp/inc/check.php:659
+msgid "The test PIN is incorrect. Check the email and try again."
+msgstr "Mã PIN thử nghiệm không chính xác. Vui lòng kiểm tra email và thử lại."
+
+#: hocwp/inc/check.php:660
+msgid "Too many incorrect test PIN attempts. Send a new test email."
+msgstr ""
+"Đã có quá nhiều lần nhập mã PIN thử nghiệm không chính xác. Hãy gửi lại "
+"email thử nghiệm mới."
+
+#: hocwp/inc/check.php:661
+msgid "Email two-step login is enabled for administrator accounts."
+msgstr ""
+"Tính năng xác thực hai bước qua email đã được bật cho tài khoản quản trị "
+"viên."
+
+#: hocwp/inc/check.php:662
+msgid "Email two-step login is disabled."
+msgstr "Tính năng đăng nhập hai bước qua email đã bị vô hiệu hóa."
+
+#: hocwp/inc/check.php:663
+msgid "The requested action could not be completed."
+msgstr "Thao tác được yêu cầu không thể hoàn thành."
+
+#: hocwp/inc/check.php:670 hocwp/inc/check.php:709
+msgid "Administrator email two-step login"
+msgstr "Đăng nhập hai bước qua email quản trị viên"
+
+#: hocwp/inc/check.php:671
+msgid ""
+"After an administrator enters the correct password, WordPress sends a one-"
+"time PIN to the verified site administrator email. The login is completed "
+"only after the PIN is correct. PINs expire after 10 minutes and allow up to "
+"five attempts."
+msgstr ""
+"Sau khi quản trị viên nhập đúng mật khẩu, WordPress sẽ gửi mã PIN dùng một "
+"lần đến địa chỉ email của quản trị viên trang web đã được xác minh. Quá "
+"trình đăng nhập chỉ hoàn tất khi mã PIN chính xác. Mã PIN hết hạn sau 10 "
+"phút và cho phép tối đa năm lần thử."
+
+#: hocwp/inc/check.php:679
+msgid "Status: Enabled"
+msgstr "Trạng thái: Đã bật"
+
+#: hocwp/inc/check.php:680
+msgid "Verified email:"
+msgstr "Email đã được xác minh:"
+
+#: hocwp/inc/check.php:681
+msgid "Disable email two-step login"
+msgstr "Vô hiệu hóa xác thực hai bước qua email"
+
+#: hocwp/inc/check.php:683
+msgid "Status: Disabled"
+msgstr "Trạng thái: Đã tắt"
+
+#: hocwp/inc/check.php:684
+msgid ""
+"The test PIN will be sent to the WordPress Administration Email Address. The "
+"feature stays disabled until you enter the correct PIN received at that "
+"address."
+msgstr ""
+"Mã PIN thử nghiệm sẽ được gửi đến địa chỉ email quản trị WordPress. Tính "
+"năng này sẽ bị vô hiệu hóa cho đến khi bạn nhập đúng mã PIN nhận được tại "
+"địa chỉ đó."
+
+#: hocwp/inc/check.php:685
+msgid "Send test PIN to administrator email"
+msgstr "Gửi mã PIN thử nghiệm đến email của quản trị viên"
+
+#: hocwp/inc/check.php:693
+msgid "Enter the six-digit test PIN"
+msgstr "Nhập mã PIN kiểm tra gồm sáu chữ số"
+
+#: hocwp/inc/check.php:696
+msgid "Verify and enable"
+msgstr "Xác minh và kích hoạt"
+
+#: hocwp/inc/check.php:700
+msgid ""
+"Keep access to this email account. If it becomes unavailable, an "
+"administrator with server/database access can disable the "
+"ht_email_2fa_settings option to regain access."
+msgstr ""
+"Hãy giữ quyền truy cập vào tài khoản email này. Nếu tài khoản này không khả "
+"dụng, quản trị viên có quyền truy cập máy chủ/cơ sở dữ liệu có thể vô hiệu "
+"hóa tùy chọn ht_email_2fa_settings để khôi phục quyền truy cập."
+
+#: hocwp/inc/check.php:710
+msgid "Email 2-Step Login"
+msgstr "Đăng nhập hai bước qua email"
+
+#: hocwp/inc/check.php:764
+#, php-format
+msgid "[%s] Security Alert: %s"
+msgstr "[%s] Cảnh báo bảo mật: %s"
+
+#: hocwp/inc/check.php:770
+#, php-format
+msgid ""
+"Event: %s\n"
+"Details: %s\n"
+"IP Address: %s\n"
+"Time: %s"
+msgstr ""
+"Sự kiện: %s\n"
+"Chi tiết: %s\n"
+"Địa chỉ IP: %s\n"
+"Thời gian: %s"
+
+#: hocwp/inc/check.php:821
+msgid "Unauthorized administrator role revoked"
+msgstr "Đã thu hồi quyền quản trị viên trái phép"
+
+#: hocwp/inc/check.php:823
+#, php-format
+msgid "Username: %s | User ID: %d | Source: %s"
+msgstr "Tài khoản: %s | ID người dùng: %d | Nguồn: %s"
+
+#: hocwp/inc/check.php:846
+msgid "Unauthorized administrator login blocked"
+msgstr "Đã chặn đăng nhập quản trị viên trái phép"
+
+#: hocwp/inc/check.php:852
+msgid "This administrator account is not authorized to log in."
+msgstr "Tài khoản quản trị này không được phép đăng nhập."
+
+#: hocwp/inc/check.php:893
+msgid "Login failed"
+msgstr "Đăng nhập thất bại"
+
+#: hocwp/inc/check.php:895
+#, php-format
+msgid "Username: %s | Error Codes: %s"
+msgstr "Tài khoản: %s | Mã lỗi: %s"
+
+#: hocwp/inc/check.php:927
 msgid "Authentication cookie expired"
 msgstr "Cookie xác thực đã hết hạn"
+
+#: hocwp/inc/check.php:1094
+msgid "User metadata does not exist."
+msgstr "Dữ liệu người dùng không tồn tại."
+
+#: hocwp/inc/check.php:1266
+msgid "The WordPress root could not be resolved."
+msgstr "Không thể phân giải thư mục gốc của WordPress."
+
+#: hocwp/inc/check.php:1275
+#, php-format
+msgid "Invalid monitored path: %s"
+msgstr "Đường dẫn được giám sát không hợp lệ: %s"
+
+#: hocwp/inc/check.php:1281
+#, php-format
+msgid "Monitored path must be an existing directory inside WordPress: %s"
+msgstr ""
+"Đường dẫn được giám sát phải là một thư mục hiện có bên trong WordPress: %s"
+
+#: hocwp/inc/check.php:1288
+msgid "Add at least one monitored directory."
+msgstr "Thêm ít nhất một thư mục được giám sát."
+
+#: hocwp/inc/check.php:1396 hocwp/inc/check.php:1951
+msgid "File from the trusted baseline is missing."
+msgstr "Tệp từ nguồn dữ liệu tham khảo đáng tin cậy bị thiếu."
+
+#: hocwp/inc/check.php:1487 hocwp/inc/check.php:1518
+#, php-format
+msgid "Could not list directory %1$s: %2$s"
+msgstr "Không thể liệt kê thư mục %1$s: %2$s"
+
+#: hocwp/inc/check.php:1582
+msgid "The scan queue contains an invalid path."
+msgstr "Hàng đợi quét chứa một đường dẫn không hợp lệ."
+
+#: hocwp/inc/check.php:1595
+#, php-format
+msgid "Could not hash %s"
+msgstr "Không thể băm %s"
+
+#: hocwp/inc/check.php:1621
+msgid "Filename matches the administrator watch list."
+msgstr "Tên tệp trùng khớp với danh sách theo dõi của quản trị viên."
+
+#: hocwp/inc/check.php:1632
+msgid ""
+"Non-empty PHP-like file found in uploads; verify whether it is expected."
+msgstr ""
+"Đã tìm thấy tệp tin giống PHP không rỗng trong thư mục tải lên; hãy kiểm tra "
+"xem tệp tin này có đúng như mong đợi hay không."
+
+#: hocwp/inc/check.php:1639
+#, php-format
+msgid "Could not read %s"
+msgstr "Không thể đọc %s"
+
+#: hocwp/inc/check.php:1651
+msgid "File contains a high-risk code signature; manual review is required."
+msgstr "Tệp này chứa mã độc có rủi ro cao; cần phải xem xét thủ công."
+
+#: hocwp/inc/check.php:1659
+msgid "File was added after the trusted baseline was created."
+msgstr "Tệp đã được thêm vào sau khi đường cơ sở đáng tin cậy được tạo."
+
+#: hocwp/inc/check.php:1661
+msgid "File content differs from the trusted baseline."
+msgstr "Nội dung tệp khác với chuẩn mực đáng tin cậy."
+
+#: hocwp/inc/check.php:1679
+msgid "The scan job identifier is invalid."
+msgstr "Mã định danh công việc quét không hợp lệ."
+
+#: hocwp/inc/check.php:1683
+msgid "The protected scan job directory is unavailable."
+msgstr "Thư mục công việc quét được bảo vệ hiện không khả dụng."
+
+#: hocwp/inc/check.php:1698
+msgid "The scan job storage path is not safe."
+msgstr "Đường dẫn lưu trữ công việc quét không an toàn."
+
+#: hocwp/inc/check.php:1704
+msgid "Could not save scan progress to protected storage."
+msgstr "Không thể lưu tiến trình quét vào bộ nhớ được bảo vệ."
+
+#: hocwp/inc/check.php:1719
+msgid "The scan job file is missing or unsafe. Start a new scan."
+msgstr "The scan job file is missing or unsafe. Start a new scan."
+
+#: hocwp/inc/check.php:1726
+msgid "The saved scan job is invalid. Start a new scan."
+msgstr "Công việc quét đã lưu không hợp lệ. Hãy bắt đầu một lần quét mới."
+
+#: hocwp/inc/check.php:1735 hocwp/inc/check.php:1828
+msgid "You are not allowed to run a file scan."
+msgstr "Bạn không được phép chạy quét tập tin."
+
+#: hocwp/inc/check.php:1748
+msgid "A file scan is already running for another administrator."
+msgstr "Quá trình quét tập tin đang chạy cho một quản trị viên khác."
+
+#: hocwp/inc/check.php:1841
+msgid "The scan job is missing or expired. Start a new scan."
+msgstr ""
+"Quá trình quét bị thiếu hoặc đã hết hạn. Hãy bắt đầu một quá trình quét mới."
+
+#: hocwp/inc/check.php:1996 hocwp/inc/check.php:2293
+msgid "Baseline was not changed because the scan had read or access errors."
+msgstr "Mức cơ sở không thay đổi do quá trình quét gặp lỗi đọc hoặc truy cập."
+
+#: hocwp/inc/check.php:2099
+msgid "The selected finding does not exist."
+msgstr "Kết quả được chọn không tồn tại."
+
+#: hocwp/inc/check.php:2114
+msgid "The file path or hash is invalid."
+msgstr "Đường dẫn tệp hoặc mã băm không hợp lệ."
+
+#: hocwp/inc/check.php:2126
+msgid "The file is missing or outside the WordPress directory."
+msgstr "Tệp tin bị thiếu hoặc nằm ngoài thư mục WordPress."
+
+#: hocwp/inc/check.php:2132
+msgid ""
+"The file changed after detection. Scan again before changing its trust "
+"status."
+msgstr ""
+"Tệp đã thay đổi sau khi được phát hiện. Hãy quét lại trước khi thay đổi "
+"trạng thái tin cậy của tệp."
+
+#: hocwp/inc/check.php:2141
+msgid ""
+"Core, plugin, and theme files are report-only. Replace them from a trusted "
+"source instead."
+msgstr ""
+"Các tệp lõi, plugin và theme chỉ dùng để báo cáo. Thay thế chúng bằng các "
+"tệp từ nguồn đáng tin cậy."
+
+#: hocwp/inc/check.php:2145
+msgid "The quarantine directory could not be protected or written."
+msgstr "Không thể bảo vệ hoặc ghi vào thư mục cách ly."
+
+#: hocwp/inc/check.php:2151
+msgid "The source path is invalid."
+msgstr "Đường dẫn nguồn không hợp lệ."
+
+#: hocwp/inc/check.php:2157
+msgid "The source file no longer exists or is outside WordPress."
+msgstr "Tệp nguồn không còn tồn tại hoặc nằm ngoài phạm vi WordPress."
+
+#: hocwp/inc/check.php:2163
+msgid "The file changed after detection. Scan again before quarantining it."
+msgstr ""
+"Tệp tin đã thay đổi sau khi được phát hiện. Hãy quét lại trước khi cách ly "
+"tệp."
+
+#: hocwp/inc/check.php:2170
+msgid "Could not move the file into quarantine."
+msgstr "Không thể chuyển tệp vào khu vực cách ly."
+
+#: hocwp/inc/check.php:2179 hocwp/inc/check.php:2223
+msgid "The quarantine directory is unavailable or not protected."
+msgstr "Thư mục cách ly không khả dụng hoặc không được bảo vệ."
+
+#: hocwp/inc/check.php:2183 hocwp/inc/check.php:2227
+msgid "The quarantine record is invalid."
+msgstr "Hồ sơ cách ly không hợp lệ."
+
+#: hocwp/inc/check.php:2190
+msgid "The original path is invalid."
+msgstr "Đường dẫn ban đầu không hợp lệ."
+
+#: hocwp/inc/check.php:2204
+msgid ""
+"The original path is unavailable or already occupied; no file was "
+"overwritten."
+msgstr ""
+"Đường dẫn gốc không khả dụng hoặc đã bị chiếm dụng; không có tệp nào bị ghi "
+"đè."
+
+#: hocwp/inc/check.php:2210 hocwp/inc/check.php:2240
+msgid "The quarantined file hash does not match its record."
+msgstr "Mã băm của tệp bị cách ly không khớp với bản ghi của nó."
+
+#: hocwp/inc/check.php:2214
+msgid "Could not restore the file."
+msgstr "Không thể khôi phục tập tin."
+
+#: hocwp/inc/check.php:2234
+msgid "The quarantined file could not be found."
+msgstr "Không tìm thấy tệp tin bị cách ly."
+
+#: hocwp/inc/check.php:2244
+msgid "Could not permanently delete the quarantined file."
+msgstr "Không thể xóa vĩnh viễn tệp bị cách ly."
+
+#: hocwp/inc/check.php:2253
+msgid "You are not allowed to manage file security."
+msgstr "Bạn không được phép quản lý bảo mật tập tin."
+
+#: hocwp/inc/check.php:2366
+msgid "This file is not trusted with the recorded hash."
+msgstr "Tệp này không được tin cậy với mã băm đã ghi."
+
+#: hocwp/inc/check.php:2371
+msgid ""
+"This finding no longer allows the requested action. Refresh and review its "
+"status."
+msgstr ""
+"Kết quả này cho thấy thao tác yêu cầu không còn khả thi nữa. Vui lòng làm "
+"mới trang và xem lại trạng thái."
+
+#: hocwp/inc/check.php:2412
+msgid "Scan completed."
+msgstr "Quá trình quét đã hoàn tất."
+
+#: hocwp/inc/check.php:2413
+msgid "Settings saved."
+msgstr "Cài đặt đã được lưu."
+
+#: hocwp/inc/check.php:2414
+msgid "Trusted baseline saved. Review scan findings before relying on it."
+msgstr ""
+"Đã lưu dữ liệu tham chiếu đáng tin cậy. Vui lòng xem xét kết quả quét trước "
+"khi sử dụng."
+
+#: hocwp/inc/check.php:2415
+msgid "File moved to quarantine."
+msgstr "Tệp đã được chuyển vào khu vực cách ly."
+
+#: hocwp/inc/check.php:2416
+msgid "File restored."
+msgstr "Tệp đã được khôi phục."
+
+#: hocwp/inc/check.php:2417
+msgid "Quarantined file permanently deleted."
+msgstr "Tệp tin bị cách ly đã bị xóa vĩnh viễn."
+
+#: hocwp/inc/check.php:2418
+msgid "Finding marked as reviewed."
+msgstr "Kết quả đã được đánh dấu là đã xem xét."
+
+#: hocwp/inc/check.php:2419
+msgid ""
+"File trusted for its current SHA-256 hash. Changes to its contents will "
+"still be detected."
+msgstr ""
+"Tệp được tin cậy dựa trên mã băm SHA-256 hiện tại. Các thay đổi về nội dung "
+"của tệp vẫn sẽ được phát hiện."
+
+#: hocwp/inc/check.php:2420
+msgid ""
+"File trust removed. It will be reported again if a scan still finds it "
+"suspicious."
+msgstr ""
+"Tệp đã bị xóa khỏi danh sách tin cậy. Tệp sẽ được báo cáo lại nếu quá trình "
+"quét vẫn phát hiện nó đáng ngờ."
+
+#: hocwp/inc/check.php:2421
+msgid "The action failed. Check the message below and the PHP error log."
+msgstr ""
+"Thao tác đã thất bại. Vui lòng kiểm tra thông báo bên dưới và nhật ký lỗi "
+"PHP."
+
+#: hocwp/inc/check.php:2540 hocwp/inc/check.php:2754
+msgid "File Security Monitor"
+msgstr "Giám sát bảo mật tập tin"
+
+#: hocwp/inc/check.php:2541
+msgid ""
+"Hourly monitoring uses WordPress Cron, so scans run when the site receives a "
+"request. Findings are indicators for manual review, not proof of malware."
+msgstr ""
+"Chức năng giám sát theo giờ sử dụng Cron của WordPress, vì vậy quá trình "
+"quét sẽ chạy khi trang web nhận được yêu cầu. Các phát hiện chỉ là dấu hiệu "
+"để xem xét thủ công, không phải là bằng chứng về phần mềm độc hại."
+
+#: hocwp/inc/check.php:2543
+msgid ""
+"Lightweight scan scope: files directly in the WordPress root, directly in wp-"
+"content, and directly inside each immediate wp-content subfolder. It does "
+"not descend into plugin, theme, or uploads subfolders, so many plugin/theme "
+"source files and dated uploads are not scanned."
+msgstr ""
+"Phạm vi quét nhẹ: các tệp nằm trực tiếp trong thư mục gốc WordPress, trực "
+"tiếp trong thư mục wp-content và trực tiếp bên trong mỗi thư mục con trực "
+"tiếp của wp-content. Nó không quét vào các thư mục con plugin, theme hoặc "
+"uploads, vì vậy nhiều tệp nguồn plugin/theme và các tệp tải lên cũ không "
+"được quét."
+
+#: hocwp/inc/check.php:2557
+msgid ""
+"The quarantine directory or its web-access protections could not be prepared."
+msgstr ""
+"Danh mục khu vực cách ly hoặc các biện pháp bảo vệ truy cập web của nó không "
+"thể được chuẩn bị."
+
+#: hocwp/inc/check.php:2562
+msgid ""
+"This server appears to use Nginx. Nginx does not enforce .htaccess; "
+"configure a server-level deny rule for wp-content/quarantines. Quarantined "
+"files use a non-executable .qtn extension but may otherwise be downloadable."
+msgstr ""
+"Máy chủ này dường như sử dụng Nginx. Nginx không bắt buộc sử dụng "
+"tệp .htaccess; hãy cấu hình quy tắc từ chối cấp máy chủ cho wp-content/"
+"quarantines. Các tệp bị cách ly sử dụng phần mở rộng .qtn không thể thực thi "
+"nhưng vẫn có thể tải xuống được."
+
+#: hocwp/inc/check.php:2567
+msgid "Last scan:"
+msgstr "Lần quét cuối:"
+
+#: hocwp/inc/check.php:2568 hocwp/inc/check.php:2777
+msgid "Never"
+msgstr "Không bao giờ"
+
+#: hocwp/inc/check.php:2571
+msgid "Scan now"
+msgstr "Quét ngay"
+
+#: hocwp/inc/check.php:2574
+msgid "Create / replace trusted baseline"
+msgstr "Tạo/thay thế đường cơ sở đáng tin cậy"
+
+#: hocwp/inc/check.php:2581
+msgid "Scan settings"
+msgstr "Cài đặt quét"
+
+#: hocwp/inc/check.php:2582
+msgid ""
+"Enter directories relative to the WordPress root, one per line. The defaults "
+"scan the WordPress root and wp-content. Each selected directory is scanned "
+"one level deep; selecting wp-content also checks files directly inside its "
+"immediate subfolders. Deeper plugin/theme folders are intentionally skipped "
+"to reduce hosting load."
+msgstr ""
+"Nhập các thư mục tương đối so với thư mục gốc của WordPress, mỗi thư mục "
+"trên một dòng. Cài đặt mặc định sẽ quét thư mục gốc của WordPress và thư mục "
+"wp-content. Mỗi thư mục được chọn sẽ được quét sâu một cấp; việc chọn wp-"
+"content cũng kiểm tra các tệp nằm trực tiếp bên trong các thư mục con của "
+"nó. Các thư mục plugin/theme sâu hơn sẽ được bỏ qua để giảm tải cho máy chủ."
+
+#: hocwp/inc/check.php:2587
+msgid "Directories to scan"
+msgstr "Các thư mục cần quét"
+
+#: hocwp/inc/check.php:2589
+msgid "Exact filenames to flag (one per line; no automatic deletion)"
+msgstr "Tên tệp chính xác cần đánh dấu (mỗi dòng một tên; không tự động xóa)"
+
+#: hocwp/inc/check.php:2591
+msgid "Save settings"
+msgstr "Lưu cài đặt"
+
+#: hocwp/inc/check.php:2594
+msgid "Findings"
+msgstr "Đang tìm kiếm"
+
+#: hocwp/inc/check.php:2598
+msgid "Detected / last seen"
+msgstr "Đã phát hiện / lần cuối nhìn thấy"
+
+#: hocwp/inc/check.php:2599
+msgid "File"
+msgstr "Tập tin"
+
+#: hocwp/inc/check.php:2600
+msgid "Reason"
+msgstr "Lý do"
+
+#: hocwp/inc/check.php:2601
+msgid "SHA-256"
+msgstr "SHA-256"
+
+#: hocwp/inc/check.php:2602
+msgid "Status / actions"
+msgstr "Trạng thái / hành động"
+
+#: hocwp/inc/check.php:2608
+msgid ""
+"No findings recorded yet. A clean result does not guarantee that the site is "
+"malware-free."
+msgstr ""
+"Chưa có phát hiện nào được ghi nhận. Kết quả sạch không đảm bảo rằng trang "
+"web không chứa phần mềm độc hại."
+
+#: hocwp/inc/check.php:2622
+msgid "Trust this exact version"
+msgstr "Hãy tin tưởng vào phiên bản chính xác này"
+
+#: hocwp/inc/check.php:2622
+msgid ""
+"Trust only this exact file content (SHA-256). A future change to the file "
+"will be reported."
+msgstr ""
+"Chỉ tin tưởng vào nội dung chính xác của tệp này (SHA-256). Mọi thay đổi "
+"trong tương lai đối với tệp sẽ được báo cáo."
+
+#: hocwp/inc/check.php:2624
+msgid "Quarantine"
+msgstr "Cách ly"
+
+#: hocwp/inc/check.php:2626
+msgid ""
+"Protected code: reinstall it from a trusted source instead of moving it."
+msgstr ""
+"Mã được bảo vệ: hãy cài đặt lại từ nguồn đáng tin cậy thay vì di chuyển nó."
+
+#: hocwp/inc/check.php:2628
+msgid "Mark reviewed"
+msgstr "Đánh dấu đã xem xét"
+
+#: hocwp/inc/check.php:2630
+msgid "Restore"
+msgstr "Khôi phục"
+
+#: hocwp/inc/check.php:2631
+msgid "Delete permanently"
+msgstr "Xóa vĩnh viễn"
+
+#: hocwp/inc/check.php:2631
+msgid "Permanently delete the quarantined file? This cannot be undone."
+msgstr "Xóa vĩnh viễn tập tin bị cách ly? Thao tác này không thể hoàn tác."
+
+#: hocwp/inc/check.php:2633
+msgid ""
+"This exact file version is trusted; a content change will be scanned again."
+msgstr ""
+"Phiên bản tập tin này được tin cậy; bất kỳ thay đổi nào về nội dung sẽ được "
+"quét lại."
+
+#: hocwp/inc/check.php:2634
+msgid "Remove trust"
+msgstr "Loại bỏ lòng tin"
+
+#: hocwp/inc/check.php:2670
+msgid "The scan request failed."
+msgstr "Yêu cầu quét đã thất bại."
+
+#: hocwp/inc/check.php:2709
+msgid "Only create a baseline after verifying the site is clean. Continue?"
+msgstr ""
+"Chỉ tạo bản sao lưu cơ sở sau khi đã xác minh trang web sạch sẽ. Tiếp tục "
+"chứ?"
+
+#: hocwp/inc/check.php:2719
+msgid "Preparing scan..."
+msgstr "Đang chuẩn bị quét..."
+
+#: hocwp/inc/check.php:2755
+msgid "File Security"
+msgstr "Bảo mật tập tin"
+
+#: hocwp/inc/check.php:2776
+#, php-format
+msgid "Pending review: %1$d | Quarantined: %2$d"
+msgstr "Đang chờ xem xét: %1$d | Bị cách ly: %2$d"
+
+#: hocwp/inc/check.php:2777
+#, php-format
+msgid "Last scan: %s"
+msgstr "Lần quét cuối: %s"
+
+#: hocwp/inc/check.php:2778 hocwp/inc/check.php:2803
+msgid "Open File Security"
+msgstr "Mở bảo mật tập tin"
+
+#: hocwp/inc/check.php:2784
+msgid "WordPress file security monitor"
+msgstr "Giám sát bảo mật tập tin WordPress"
+
+#: hocwp/inc/check.php:2801
+msgid "The file monitor has not completed a recent scan."
+msgstr "Trình quản lý tập tin chưa hoàn tất quá trình quét gần đây."
+
+#: hocwp/inc/check.php:2802
+msgid ""
+"Run a manual scan and review its findings. WordPress Cron runs only when the "
+"site receives a request, so low-traffic sites may need a real server "
+"scheduler."
+msgstr ""
+"Hãy chạy quét thủ công và xem xét kết quả. Cron của WordPress chỉ chạy khi "
+"trang web nhận được yêu cầu, vì vậy các trang web có lưu lượng truy cập thấp "
+"có thể cần một trình lập lịch máy chủ thực sự."
+
+#: hocwp/inc/check.php:2811
+#, php-format
+msgid "File monitor has %d finding(s) requiring review."
+msgstr "Công cụ giám sát tệp tin đã phát hiện %d lỗi cần xem xét."
+
+#: hocwp/inc/check.php:2812
+msgid "Review the file monitor. Findings are not proof of malware."
+msgstr ""
+"Kiểm tra nhật ký theo dõi tập tin. Các phát hiện không phải là bằng chứng "
+"cho thấy có phần mềm độc hại."
+
+#: hocwp/inc/check.php:2813
+msgid "Review findings"
+msgstr "Xem xét các kết quả"
+
+#: hocwp/inc/check.php:2820
+msgid "No unreviewed file findings were recorded in the last scan."
+msgstr ""
+"Không có phát hiện nào về các tệp chưa được xem xét được ghi nhận trong lần "
+"quét cuối cùng."
+
+#: hocwp/inc/check.php:2821
+msgid ""
+"This heuristic monitor does not guarantee that the website is malware-free."
+msgstr ""
+"Công cụ giám sát dựa trên thuật toán phỏng đoán này không đảm bảo rằng trang "
+"web không chứa phần mềm độc hại."
+
+#: hocwp/inc/check.php:2862
+msgid "File Security Status"
+msgstr "Trạng thái bảo mật tệp"
 
 #: hocwp/inc/class-acf-field-theme-display-style.php:17
 #: hocwp/inc/class-acf-field-theme-display-style.php:56
@@ -4126,59 +4944,59 @@ msgstr "Để lại bình luận<span class=\"screen-reader-text\"> cho %s</span
 msgid "Edit <span class=\"screen-reader-text\">%s</span>"
 msgstr "Chỉnh sửa <span class=\"screen-reader-text\">%s</span>"
 
-#: hocwp/inc/trait-database.php:27
+#: hocwp/inc/trait-database.php:29
 #, php-format
 msgid "Failed to get database size: %s"
 msgstr "Lấy kích thước cơ sở dữ liệu thất bại: %s"
 
-#: hocwp/inc/trait-database.php:37
+#: hocwp/inc/trait-database.php:40
 #, php-format
 msgid "File not found: %s"
 msgstr "Tập tin không được tìm thấy: %s"
 
-#: hocwp/inc/trait-database.php:47
+#: hocwp/inc/trait-database.php:50
 msgid "Cannot open zip file."
 msgstr "Không thể mở tập tin zip."
 
-#: hocwp/inc/trait-database.php:94
+#: hocwp/inc/trait-database.php:97
 msgid "SQL file not found in the ZIP archive."
 msgstr "Tập tin SQL không được tìm thấy trong thư mục nén."
 
-#: hocwp/inc/trait-database.php:101
+#: hocwp/inc/trait-database.php:104
 #, php-format
 msgid "Failed to open ZIP archive: %s"
 msgstr "Mở tập tin nén zip thất bại: %s"
 
-#: hocwp/inc/trait-database.php:107
+#: hocwp/inc/trait-database.php:110
 msgid "Cannot open gzip file."
 msgstr "Không thể mở tập tin gzip."
 
-#: hocwp/inc/trait-database.php:121
+#: hocwp/inc/trait-database.php:124
 #, php-format
 msgid "Failed to open .gz file: %s"
 msgstr "Mở tập tin .gz thất bại: %s"
 
-#: hocwp/inc/trait-database.php:136
+#: hocwp/inc/trait-database.php:139
 #, php-format
 msgid "Failed to read from .gz file: %s"
 msgstr "Đọc tập tin .gz thất bại: %s"
 
-#: hocwp/inc/trait-database.php:151
+#: hocwp/inc/trait-database.php:154
 #, php-format
 msgid "Unsupported file extension: %s"
 msgstr "Đuôi tập tin không được hỗ trợ: %s"
 
-#: hocwp/inc/trait-database.php:160
+#: hocwp/inc/trait-database.php:163
 #, php-format
 msgid "Failed to open file: %s"
 msgstr "Không mở được tập tin: %s"
 
-#: hocwp/inc/trait-database.php:225
+#: hocwp/inc/trait-database.php:228
 #, php-format
 msgid "Error executing query: %s"
 msgstr "Lỗi thực thi truy vấn: %s"
 
-#: hocwp/inc/trait-database.php:344
+#: hocwp/inc/trait-database.php:367
 msgid ""
 "The <strong>$sql_column</strong> argument just only contains MySQL query "
 "inside (), it isn't full MySQL query."
@@ -4237,7 +5055,7 @@ msgstr "Mạnh"
 msgid "Medium"
 msgstr "Trung bình"
 
-#: hocwp/load.php:149
+#: hocwp/load.php:157
 #, php-format
 msgid ""
 "<strong>Error:</strong> You are using PHP version %s, please upgrade PHP "
@@ -4246,7 +5064,7 @@ msgstr ""
 "<strong>Lỗi:</strong> Bạn đang dùng phiên bản PHP %s, xin vui lòng nâng cấp "
 "PHP lên phiên bản PHP %s hoặc cao hơn."
 
-#: hocwp/load.php:150
+#: hocwp/load.php:158
 msgid "Invalid PHP Version"
 msgstr "Phiên bản PHP không đúng"
 
@@ -4945,6 +5763,10 @@ msgstr "Danh sách người bình luận nhiều nhất."
 #: hocwp/widgets/class-hocwp-theme-widget-top-commenters.php:98
 msgid "Number of top commenters to show:"
 msgstr "Số lượng người bình luận cần hiển thị:"
+
+#, php-format
+#~ msgid "[HT Security] %s | %s | IP: %s"
+#~ msgstr "[Bảo mật] %s | %s | IP: %s"
 
 #~ msgid "View your shopping cart"
 #~ msgstr "Xem giỏ hàng của bạn"
