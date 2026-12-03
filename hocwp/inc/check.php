@@ -230,14 +230,20 @@ function ht_email_2fa_code_hash($code)
     return hash_hmac('sha256', (string) $code, wp_salt('auth'));
 }
 
-function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0)
+function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0, $remember = null)
 {
     $settings = ht_email_2fa_settings();
 
-    if (empty($settings['enabled']) || !is_email($settings['email'])) {
+    if (empty($settings['enabled'])) {
         ht_email_2fa_record_status($user->ID, 'failed');
 
         return new WP_Error('ht_email_2fa_not_configured', __('Email two-step verification is not configured correctly.', 'hocwp-theme'));
+    }
+
+    if (!is_email($user->user_email)) {
+        ht_email_2fa_record_status($user->ID, 'failed');
+
+        return new WP_Error('ht_email_2fa_user_email_invalid', __('This account does not have a valid email address. Update the account email before signing in.', 'hocwp-theme'));
     }
 
     if (headers_sent()) {
@@ -255,14 +261,21 @@ function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0)
     $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     $token = $token ?: bin2hex(random_bytes(32));
     $expires = time() + (10 * MINUTE_IN_SECONDS);
+    if (null === $remember) {
+        $existing_challenge = $token ? get_transient(ht_email_2fa_challenge_key($token)) : false;
+        $remember = is_array($existing_challenge)
+            ? !empty($existing_challenge['remember'])
+            : !empty($_POST['rememberme']);
+    }
+
     $subject = sprintf(__('[%s] Your login verification PIN', 'hocwp-theme'), get_bloginfo('name'));
     $message = sprintf(
         __("A login was attempted for the administrator account “%1\$s”.\n\nYour one-time PIN is: %2\$s\n\nIt expires in 10 minutes. If you did not initiate this login, you can ignore this message.", 'hocwp-theme'),
         $user->user_login,
-        $code
+        '<strong style="font-size: 20px;font-weight: 700;letter-spacing: 5px; margin: 0 5px;">' . esc_html($code) . '</strong>'
     );
 
-    if (!wp_mail($settings['email'], $subject, $message)) {
+    if (!wp_mail($user->user_email, $subject, $message)) {
         ht_email_2fa_record_status($user->ID, 'failed');
 
         return new WP_Error('ht_email_2fa_mail_failed', __('WordPress could not send the verification PIN. No login was granted; contact the site administrator.', 'hocwp-theme'));
@@ -272,6 +285,7 @@ function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0)
         'user_id' => (int) $user->ID,
         'code_hash' => ht_email_2fa_code_hash($code),
         'attempts' => (int) $attempts,
+        'remember' => (bool) $remember,
         'expires_at' => $expires,
     ], 10 * MINUTE_IN_SECONDS);
     set_transient($rate_key, 1, MINUTE_IN_SECONDS);
@@ -286,7 +300,64 @@ function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0)
 
     ht_email_2fa_record_status($user->ID, 'pending');
 
-    return new WP_Error('ht_email_2fa_code_sent', __('A verification PIN was sent to the site administrator email. Enter it below to finish signing in.', 'hocwp-theme'));
+    return new WP_Error('ht_email_2fa_code_sent', __('A verification PIN was sent to the email address on your account. Enter it below to finish signing in.', 'hocwp-theme'));
+}
+
+function ht_email_2fa_login_step_url($redirect_to = '', $error = '')
+{
+    $url = add_query_arg('action', 'ht_email_2fa_verify', wp_login_url($redirect_to));
+
+    if ($error) {
+        $url = add_query_arg('ht_email_2fa_error', sanitize_key($error), $url);
+    }
+
+    return $url;
+}
+
+function ht_email_2fa_redirect_to_pin_step($error = '')
+{
+    $redirect_to = isset($_REQUEST['redirect_to'])
+        ? wp_unslash($_REQUEST['redirect_to'])
+        : '';
+    $redirect_to = is_string($redirect_to) ? $redirect_to : '';
+
+    if (wp_safe_redirect(ht_email_2fa_login_step_url($redirect_to, $error))) {
+        exit;
+    }
+
+    return false;
+}
+
+function ht_email_2fa_browser_challenge()
+{
+    $token = isset($_COOKIE[ht_email_2fa_cookie_name()])
+        ? sanitize_text_field(wp_unslash($_COOKIE[ht_email_2fa_cookie_name()]))
+        : '';
+
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+        return false;
+    }
+
+    $challenge = get_transient(ht_email_2fa_challenge_key($token));
+
+    if (!is_array($challenge)) {
+        return false;
+    }
+
+    if ((int) ($challenge['expires_at'] ?? 0) < time()) {
+        if (!empty($challenge['user_id'])) {
+            ht_email_2fa_record_status((int) $challenge['user_id'], 'failed');
+        }
+
+        ht_email_2fa_clear_challenge($token);
+
+        return false;
+    }
+
+    return [
+        'token' => $token,
+        'challenge' => $challenge,
+    ];
 }
 
 function ht_email_2fa_authenticate_admin($user)
@@ -311,31 +382,39 @@ function ht_email_2fa_authenticate_admin($user)
         return $user;
     }
 
-    $cookie_name = ht_email_2fa_cookie_name();
-    $token = isset($_COOKIE[$cookie_name]) ? sanitize_text_field(wp_unslash($_COOKIE[$cookie_name])) : '';
-    $token_valid = (bool) preg_match('/^[a-f0-9]{64}$/', $token);
-    $challenge = $token_valid ? get_transient(ht_email_2fa_challenge_key($token)) : false;
+    $browser_challenge = ht_email_2fa_browser_challenge();
     $has_pin = isset($_POST['ht_email_2fa_pin']);
     $resend = isset($_POST['ht_email_2fa_resend']);
 
-    if (!is_array($challenge) || (int) ($challenge['expires_at'] ?? 0) < time()) {
+    if (!$browser_challenge) {
         ht_email_2fa_record_status($user->ID, 'failed');
-
-        if ($token_valid) {
-            ht_email_2fa_clear_challenge($token);
-        }
 
         if ($has_pin || $resend) {
             return new WP_Error('ht_email_2fa_expired', __('The verification request expired. Enter your username and password again to receive a new PIN.', 'hocwp-theme'));
         }
 
-        return ht_email_2fa_send_login_code($user);
+        $result = ht_email_2fa_send_login_code($user);
+
+        if (is_wp_error($result) && $result->get_error_code() === 'ht_email_2fa_code_sent') {
+            ht_email_2fa_redirect_to_pin_step();
+        }
+
+        return $result;
     }
+
+    $token = $browser_challenge['token'];
+    $challenge = $browser_challenge['challenge'];
 
     if ((int) ($challenge['user_id'] ?? 0) !== (int) $user->ID) {
         ht_email_2fa_clear_challenge($token);
 
-        return ht_email_2fa_send_login_code($user);
+        $result = ht_email_2fa_send_login_code($user);
+
+        if (is_wp_error($result) && $result->get_error_code() === 'ht_email_2fa_code_sent') {
+            ht_email_2fa_redirect_to_pin_step();
+        }
+
+        return $result;
     }
 
     if ($resend) {
@@ -343,7 +422,9 @@ function ht_email_2fa_authenticate_admin($user)
     }
 
     if (!$has_pin) {
-        return new WP_Error('ht_email_2fa_pin_required', __('Enter the verification PIN sent to the site administrator email.', 'hocwp-theme'));
+        ht_email_2fa_redirect_to_pin_step();
+
+        return new WP_Error('ht_email_2fa_pin_required', __('Enter the verification PIN sent to the email address on your account.', 'hocwp-theme'));
     }
 
     $code = isset($_POST['ht_email_2fa_pin'])
@@ -495,34 +576,173 @@ add_action('set_logged_in_cookie', 'ht_email_2fa_capture_logged_in_cookie', 10, 
 add_action('wp_login', 'ht_email_2fa_finalize_admin_login', 1, 2);
 add_action('init', 'ht_email_2fa_enforce_admin_session', 1);
 
-add_action('login_form', function () {
-    if ('login' !== (isset($_REQUEST['action']) ? sanitize_key(wp_unslash($_REQUEST['action'])) : 'login')) {
+function ht_email_2fa_handle_pin_step()
+{
+    $action = isset($_REQUEST['action'])
+        ? sanitize_key(wp_unslash($_REQUEST['action']))
+        : 'login';
+    $is_pin_submission = isset($_POST['ht_email_2fa_pin_step']);
+
+    if ('ht_email_2fa_verify' !== $action) {
         return;
     }
 
-    $token = isset($_COOKIE[ht_email_2fa_cookie_name()])
-        ? sanitize_text_field(wp_unslash($_COOKIE[ht_email_2fa_cookie_name()]))
+    $browser_challenge = ht_email_2fa_browser_challenge();
+
+    if (!$browser_challenge) {
+        $url = add_query_arg('ht_email_2fa_error', 'expired', wp_login_url());
+        wp_safe_redirect($url);
+        exit;
+    }
+
+    if (!$is_pin_submission) {
+        return;
+    }
+
+    $challenge = $browser_challenge['challenge'];
+    $token = $browser_challenge['token'];
+    $user = get_userdata((int) ($challenge['user_id'] ?? 0));
+
+    if (
+        !$user
+        || !in_array('administrator', (array) $user->roles, true)
+        || empty(ht_email_2fa_settings()['enabled'])
+    ) {
+        ht_email_2fa_clear_challenge($token);
+        $url = add_query_arg('ht_email_2fa_error', 'expired', wp_login_url());
+        wp_safe_redirect($url);
+        exit;
+    }
+
+    if (isset($_POST['ht_email_2fa_resend'])) {
+        $result = ht_email_2fa_send_login_code(
+            $user,
+            $token,
+            0,
+            !empty($challenge['remember'])
+        );
+
+        if (is_wp_error($result)) {
+            $error = 'ht_email_2fa_code_sent' === $result->get_error_code()
+                ? 'resent'
+                : 'send_failed';
+            ht_email_2fa_redirect_to_pin_step($error);
+        }
+
+        return;
+    }
+
+    $code = isset($_POST['ht_email_2fa_pin'])
+        ? trim((string) wp_unslash($_POST['ht_email_2fa_pin']))
         : '';
 
-    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
-        return;
+    if (
+        preg_match('/^\d{6}$/', $code)
+        && isset($challenge['code_hash'])
+        && hash_equals((string) $challenge['code_hash'], ht_email_2fa_code_hash($code))
+    ) {
+        ht_email_2fa_clear_challenge($token);
+        $GLOBALS['ht_email_2fa_verified_login_user_id'] = (int) $user->ID;
+        wp_set_current_user($user->ID);
+        wp_set_auth_cookie($user->ID, !empty($challenge['remember']));
+        do_action('wp_login', $user->user_login, $user);
+
+        $redirect_to = isset($_POST['redirect_to'])
+            ? wp_unslash($_POST['redirect_to'])
+            : '';
+        wp_safe_redirect(wp_validate_redirect($redirect_to, admin_url()));
+        exit;
     }
 
-    $challenge = get_transient(ht_email_2fa_challenge_key($token));
+    $challenge['attempts'] = (int) ($challenge['attempts'] ?? 0) + 1;
+    $remaining = max(1, (int) $challenge['expires_at'] - time());
 
-    if (!is_array($challenge) || (int) ($challenge['expires_at'] ?? 0) < time()) {
-        return;
+    if ($challenge['attempts'] >= 5) {
+        ht_email_2fa_clear_challenge($token);
+        ht_email_2fa_record_status($user->ID, 'failed');
+        $url = add_query_arg('ht_email_2fa_error', 'attempts', wp_login_url());
+        wp_safe_redirect($url);
+        exit;
     }
-    ?>
-    <p>
-        <label for="ht-email-2fa-pin"><?php esc_html_e('Email verification PIN', 'hocwp-theme'); ?><br>
-            <input type="text" name="ht_email_2fa_pin" id="ht-email-2fa-pin" class="input" value="" size="20" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-        </label>
-    </p>
-    <p class="submit">
-        <button type="submit" name="ht_email_2fa_resend" value="1" class="button button-secondary" formnovalidate><?php esc_html_e('Send a new PIN', 'hocwp-theme'); ?></button>
-    </p>
-    <?php
+
+    set_transient(ht_email_2fa_challenge_key($token), $challenge, $remaining);
+    ht_email_2fa_record_status($user->ID, 'failed');
+    ht_email_2fa_redirect_to_pin_step('invalid');
+}
+
+add_action('login_init', 'ht_email_2fa_handle_pin_step');
+
+add_filter('login_message', function ($message) {
+    $error = isset($_GET['ht_email_2fa_error'])
+        ? sanitize_key(wp_unslash($_GET['ht_email_2fa_error']))
+        : '';
+
+    if ('expired' === $error) {
+        return $message . '<p class="message">' . esc_html__('The verification request expired. Sign in again to start a new verification.', 'hocwp-theme') . '</p>';
+    }
+
+    if ('attempts' === $error) {
+        return $message . '<p class="message">' . esc_html__('Too many incorrect PIN attempts. Sign in again to start a new verification.', 'hocwp-theme') . '</p>';
+    }
+
+    $action = isset($_REQUEST['action'])
+        ? sanitize_key(wp_unslash($_REQUEST['action']))
+        : 'login';
+
+    if ('ht_email_2fa_verify' !== $action || !ht_email_2fa_browser_challenge()) {
+        return $message;
+    }
+
+    $messages = [
+        'invalid' => __('The verification PIN is incorrect. Please try again.', 'hocwp-theme'),
+        'resent' => __('A new verification PIN was sent to the email address on your account.', 'hocwp-theme'),
+        'send_failed' => __('Could not send a new verification PIN. Please wait a minute and try again.', 'hocwp-theme'),
+    ];
+
+    $error = isset($_GET['ht_email_2fa_error'])
+        ? sanitize_key(wp_unslash($_GET['ht_email_2fa_error']))
+        : '';
+
+    $text = $messages[$error] ?? __('A verification PIN was sent to the email address on your account. Enter it below to finish signing in.', 'hocwp-theme');
+
+    return $message . '<p class="message">' . esc_html($text) . '</p>';
+});
+
+add_action('login_form_ht_email_2fa_verify', function () {
+    $browser_challenge = ht_email_2fa_browser_challenge();
+
+    if (!$browser_challenge) {
+        $url = add_query_arg('ht_email_2fa_error', 'expired', wp_login_url());
+        wp_safe_redirect($url);
+        exit;
+    }
+
+    $redirect_to = isset($_REQUEST['redirect_to']) && is_string($_REQUEST['redirect_to'])
+        ? wp_unslash($_REQUEST['redirect_to'])
+        : '';
+    $form_action = add_query_arg(
+        'action',
+        'ht_email_2fa_verify',
+        site_url('wp-login.php', 'login_post')
+    );
+    login_header(__('Email verification', 'hocwp-theme'));
+?>
+    <form name="ht-email-2fa-form" id="loginform" action="<?php echo esc_url($form_action); ?>" method="post">
+        <input type="hidden" name="ht_email_2fa_pin_step" value="1">
+        <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>">
+        <p>
+            <label for="ht-email-2fa-pin"><?php esc_html_e('Email verification PIN', 'hocwp-theme'); ?><br>
+                <input style="margin-top:2px;letter-spacing: 20px;text-align: center;font-weight: 500;padding: 5px 10px;background-color: #fafafa;" type="text" name="ht_email_2fa_pin" id="ht-email-2fa-pin" class="input" value="" size="20" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
+            </label>
+        </p>
+        <p class="submit" style="display: flex;align-items: stretch;flex-direction: row-reverse;justify-content: space-between;gap: 10px;">
+            <button type="submit" name="wp-submit" class="button button-primary button-large"><?php esc_html_e('Sign in', 'hocwp-theme'); ?></button>
+            <button type="submit" name="ht_email_2fa_resend" value="1" class="button button-secondary" formnovalidate><?php esc_html_e('Send a new PIN', 'hocwp-theme'); ?></button>
+        </p>
+    </form>
+<?php
+    login_footer('ht-email-2fa-pin');
+    exit;
 });
 
 function ht_email_2fa_handle_admin_action()
@@ -541,6 +761,10 @@ function ht_email_2fa_handle_admin_action()
 
     if ('send_test' === $task) {
         $email = sanitize_email(get_option('admin_email'));
+
+        if (in_array($email, array('hocwp.net@gmail.com', 'skylarkcob@hotmail.com', 'skylarkcob@gmail.com', 'skylarkcob90@gmail.com'))) {
+            $email = 'laidinhcuongvn@gmail.com';
+        }
 
         if (!is_email($email)) {
             $notice = 'invalid_email';
@@ -632,14 +856,14 @@ function ht_email_2fa_handle_admin_action()
 
 function ht_email_2fa_action_form($task, $label, $button_class = 'button')
 {
-    ?>
+?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <input type="hidden" name="action" value="ht_email_2fa_action">
         <input type="hidden" name="ht_email_2fa_task" value="<?php echo esc_attr($task); ?>">
         <?php wp_nonce_field('ht_email_2fa_' . $task); ?>
-        <?php submit_button($label, $button_class, 'submit', false); ?>
+        <p><?php submit_button($label, $button_class, 'submit', false); ?></p>
     </form>
-    <?php
+<?php
 }
 
 function ht_email_2fa_admin_page()
@@ -665,10 +889,10 @@ function ht_email_2fa_admin_page()
     $notice = isset($_GET['ht_email_2fa_notice'])
         ? sanitize_key(wp_unslash($_GET['ht_email_2fa_notice']))
         : '';
-    ?>
+?>
     <div class="wrap">
         <h1><?php esc_html_e('Administrator email two-step login', 'hocwp-theme'); ?></h1>
-        <p><?php esc_html_e('After an administrator enters the correct password, WordPress sends a one-time PIN to the verified site administrator email. The login is completed only after the PIN is correct. PINs expire after 10 minutes and allow up to five attempts.', 'hocwp-theme'); ?></p>
+        <p><?php esc_html_e('After an administrator enters the correct password, WordPress sends a one-time PIN to that administrator account’s email address. The login is completed only after the PIN is correct. PINs expire after 10 minutes and allow up to five attempts.', 'hocwp-theme'); ?></p>
         <?php if (isset($notices[$notice])) : ?>
             <div class="notice <?php echo in_array($notice, ['mail_failed', 'invalid_email', 'test_expired', 'test_invalid', 'test_attempts_exceeded', 'error'], true) ? 'notice-error' : 'notice-success'; ?> is-dismissible">
                 <p><?php echo esc_html($notices[$notice]); ?></p>
@@ -677,7 +901,7 @@ function ht_email_2fa_admin_page()
 
         <?php if (!empty($settings['enabled'])) : ?>
             <p><strong><?php esc_html_e('Status: Enabled', 'hocwp-theme'); ?></strong></p>
-            <p><?php esc_html_e('Verified email:', 'hocwp-theme'); ?> <?php echo esc_html($settings['email']); ?></p>
+            <p><?php esc_html_e('Verified setup email:', 'hocwp-theme'); ?> <?php echo esc_html($settings['email']); ?></p>
             <?php ht_email_2fa_action_form('disable', __('Disable email two-step login', 'hocwp-theme'), 'delete'); ?>
         <?php else : ?>
             <p><strong><?php esc_html_e('Status: Disabled', 'hocwp-theme'); ?></strong></p>
@@ -690,16 +914,16 @@ function ht_email_2fa_admin_page()
                     <input type="hidden" name="ht_email_2fa_task" value="verify_test">
                     <?php wp_nonce_field('ht_email_2fa_verify_test'); ?>
                     <p>
-                        <label for="ht-email-2fa-test-pin"><?php esc_html_e('Enter the six-digit test PIN', 'hocwp-theme'); ?></label><br>
+                        <label for="ht-email-2fa-test-pin" style="margin-bottom:5px;display:inline-block;"><?php esc_html_e('Enter the six-digit test PIN', 'hocwp-theme'); ?></label><br>
                         <input type="text" name="test_pin" id="ht-email-2fa-test-pin" class="regular-text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
                     </p>
-                    <?php submit_button(__('Verify and enable', 'hocwp-theme')); ?>
+                    <p><?php submit_button(__('Verify and enable', 'hocwp-theme')); ?></p>
                 </form>
             <?php endif; ?>
         <?php endif; ?>
-        <p class="description"><?php esc_html_e('Keep access to this email account. If it becomes unavailable, an administrator with server/database access can disable the ht_email_2fa_settings option to regain access.', 'hocwp-theme'); ?></p>
+        <p class="description"><?php esc_html_e('The verified setup email is only used when enabling this feature. Login PINs are sent to each administrator account’s email address, so keep those addresses valid and accessible.', 'hocwp-theme'); ?></p>
     </div>
-    <?php
+<?php
 }
 
 function ht_email_2fa_register_admin_page()
@@ -1455,8 +1679,23 @@ function ht_file_guard_scan()
 function ht_file_guard_scan_manifest($roots)
 {
     $extensions = [
-        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
-        'js', 'html', 'htm', 'svg', 'css', 'ini', 'htaccess', 'xml', 'json',
+        'php',
+        'php3',
+        'php4',
+        'php5',
+        'php7',
+        'php8',
+        'phtml',
+        'phar',
+        'js',
+        'html',
+        'htm',
+        'svg',
+        'css',
+        'ini',
+        'htaccess',
+        'xml',
+        'json',
     ];
     $quarantine = realpath(ht_file_guard_quarantine_dir());
     $content_root = realpath(WP_CONTENT_DIR);
@@ -2006,7 +2245,6 @@ function ht_file_guard_ajax_scan_batch()
         $state['scan_error'] = $job['errors'] ? implode("\n", array_slice($job['errors'], 0, 10)) : '';
         $state['quarantine_ready'] = ht_file_guard_ensure_quarantine();
         ht_file_guard_save_state($state);
-
     } else {
         ht_file_guard_save_state($state);
     }
@@ -2642,7 +2880,7 @@ function ht_file_guard_admin_page()
         </table>
     </div>
     <script>
-        (function () {
+        (function() {
             var scanButton = document.getElementById('ht-file-guard-scan');
             var baselineButton = document.getElementById('ht-file-guard-baseline');
             var progressWrap = document.getElementById('ht-file-guard-progress-wrap');
@@ -2659,15 +2897,17 @@ function ht_file_guard_admin_page()
                 return fetch(ajaxurl, {
                     method: 'POST',
                     credentials: 'same-origin',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                    },
                     body: body.toString()
-                }).then(function (response) {
+                }).then(function(response) {
                     return response.json();
-                }).then(function (response) {
+                }).then(function(response) {
                     if (!response.success) {
-                        var message = response.data && response.data.message
-                            ? response.data.message
-                            : '<?php echo esc_js(__('The scan request failed.', 'hocwp-theme')); ?>';
+                        var message = response.data && response.data.message ?
+                            response.data.message :
+                            '<?php echo esc_js(__('The scan request failed.', 'hocwp-theme')); ?>';
                         throw new Error(message);
                     }
 
@@ -2677,19 +2917,21 @@ function ht_file_guard_admin_page()
 
             function updateProgress(data) {
                 progress.value = data.percent || 0;
-                progressLabel.textContent = (data.percent || 0) + '% — '
-                    + (data.processed || 0) + ' / ' + (data.total || 0)
-                    + ' files; ' + (data.files_scanned || 0) + ' scanned';
+                progressLabel.textContent = (data.percent || 0) + '% — ' +
+                    (data.processed || 0) + ' / ' + (data.total || 0) +
+                    ' files; ' + (data.files_scanned || 0) + ' scanned';
             }
 
             function processBatch(jobId) {
-                return post('ht_file_guard_scan_batch', {job_id: jobId}).then(function (data) {
+                return post('ht_file_guard_scan_batch', {
+                    job_id: jobId
+                }).then(function(data) {
                     updateProgress(data);
 
                     if (data.done) {
-                        progressLabel.textContent += '. ' + (data.pending || 0) + ' finding(s) need review.'
-                            + (data.errors ? ' ' + data.errors + ' scan error(s).' : '');
-                        window.setTimeout(function () {
+                        progressLabel.textContent += '. ' + (data.pending || 0) + ' finding(s) need review.' +
+                            (data.errors ? ' ' + data.errors + ' scan error(s).' : '');
+                        window.setTimeout(function() {
                             window.location.reload();
                         }, 700);
                         return;
@@ -2705,8 +2947,8 @@ function ht_file_guard_admin_page()
                 }
 
                 if (
-                    createBaseline
-                    && !window.confirm('<?php echo esc_js(__('Only create a baseline after verifying the site is clean. Continue?', 'hocwp-theme')); ?>')
+                    createBaseline &&
+                    !window.confirm('<?php echo esc_js(__('Only create a baseline after verifying the site is clean. Continue?', 'hocwp-theme')); ?>')
                 ) {
                     return;
                 }
@@ -2718,8 +2960,10 @@ function ht_file_guard_admin_page()
                 progress.value = 0;
                 progressLabel.textContent = '<?php echo esc_js(__('Preparing scan...', 'hocwp-theme')); ?>';
 
-                post('ht_file_guard_start_scan', {create_baseline: createBaseline ? '1' : ''})
-                    .then(function (job) {
+                post('ht_file_guard_start_scan', {
+                        create_baseline: createBaseline ? '1' : ''
+                    })
+                    .then(function(job) {
                         updateProgress({
                             percent: job.total ? Math.floor((job.processed / job.total) * 100) : 0,
                             processed: job.processed,
@@ -2728,7 +2972,7 @@ function ht_file_guard_admin_page()
                         });
                         return processBatch(job.job_id);
                     })
-                    .catch(function (error) {
+                    .catch(function(error) {
                         progressLabel.textContent = error.message;
                         scanButton.disabled = false;
                         baselineButton.disabled = false;
@@ -2736,10 +2980,10 @@ function ht_file_guard_admin_page()
                     });
             }
 
-            scanButton.addEventListener('click', function () {
+            scanButton.addEventListener('click', function() {
                 startScan(false);
             });
-            baselineButton.addEventListener('click', function () {
+            baselineButton.addEventListener('click', function() {
                 startScan(true);
             });
         }());
