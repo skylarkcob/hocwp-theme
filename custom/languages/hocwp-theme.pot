@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Themes - Default\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/tags/_s\n"
-"POT-Creation-Date: 2026-12-03 16:00+0700\n"
+"POT-Creation-Date: 2026-12-03 21:51+0700\n"
 "PO-Revision-Date: 2016-12-23 16:00+0100\n"
 "Last-Translator: \n"
 "Language-Team: HocWP Team - laidinhcuongvn@gmail.com - www.ldcuong.com\n"
@@ -2361,7 +2361,7 @@ msgstr ""
 msgid "Unauthorized administrator access blocked"
 msgstr ""
 
-#: hocwp/inc/check.php:29 hocwp/inc/check.php:1071 hocwp/inc/check.php:1152 hocwp/inc/functions-user.php:145
+#: hocwp/inc/check.php:29 hocwp/inc/check.php:1210 hocwp/inc/check.php:1291 hocwp/inc/functions-user.php:145
 #, php-format
 msgid "Username: %s"
 msgstr ""
@@ -2398,28 +2398,36 @@ msgstr ""
 msgid "Not verified yet"
 msgstr ""
 
-#: hocwp/inc/check.php:240
+#: hocwp/inc/check.php:253
+msgid "Could not save the verification PIN email for background delivery. Please try again."
+msgstr ""
+
+#: hocwp/inc/check.php:264
+msgid "Could not queue the verification PIN email. Please try again."
+msgstr ""
+
+#: hocwp/inc/check.php:349
 msgid "Email two-step verification is not configured correctly."
 msgstr ""
 
-#: hocwp/inc/check.php:246
+#: hocwp/inc/check.php:355
 msgid "This account does not have a valid email address. Update the account email before signing in."
 msgstr ""
 
-#: hocwp/inc/check.php:252
+#: hocwp/inc/check.php:361
 msgid "Could not start email verification because response headers were already sent. Please try again."
 msgstr ""
 
-#: hocwp/inc/check.php:258
+#: hocwp/inc/check.php:367
 msgid "A PIN was sent recently. Wait one minute before requesting another."
 msgstr ""
 
-#: hocwp/inc/check.php:271
+#: hocwp/inc/check.php:380
 #, php-format
 msgid "[%s] Your login verification PIN"
 msgstr ""
 
-#: hocwp/inc/check.php:273
+#: hocwp/inc/check.php:382
 #, php-format
 msgid ""
 "A login was attempted for the administrator account “%1$s”.\n"
@@ -2429,96 +2437,92 @@ msgid ""
 "It expires in 10 minutes. If you did not initiate this login, you can ignore this message."
 msgstr ""
 
-#: hocwp/inc/check.php:281
-msgid "WordPress could not send the verification PIN. No login was granted; contact the site administrator."
+#: hocwp/inc/check.php:398
+msgid "A secure browser challenge could not be created. Please try logging in again."
 msgstr ""
 
-#: hocwp/inc/check.php:298
-msgid "The PIN was sent, but a secure browser challenge could not be created. Please try logging in again."
+#: hocwp/inc/check.php:426 hocwp/inc/check.php:829
+msgid "A verification PIN email is being sent to the email address on your account. Enter the PIN below to finish signing in."
 msgstr ""
 
-#: hocwp/inc/check.php:303 hocwp/inc/check.php:706
-msgid "A verification PIN was sent to the email address on your account. Enter it below to finish signing in."
-msgstr ""
-
-#: hocwp/inc/check.php:378
+#: hocwp/inc/check.php:501
 msgid "Administrator password authentication must be completed through the WordPress login page and verified by email PIN."
 msgstr ""
 
-#: hocwp/inc/check.php:393
+#: hocwp/inc/check.php:516
 msgid "The verification request expired. Enter your username and password again to receive a new PIN."
 msgstr ""
 
-#: hocwp/inc/check.php:427
+#: hocwp/inc/check.php:550
 msgid "Enter the verification PIN sent to the email address on your account."
 msgstr ""
 
-#: hocwp/inc/check.php:452
+#: hocwp/inc/check.php:575
 msgid "Too many incorrect PIN attempts. Enter your username and password again to start a new verification."
 msgstr ""
 
-#: hocwp/inc/check.php:458
+#: hocwp/inc/check.php:581
 msgid "The verification PIN is incorrect or expired. Please try again."
 msgstr ""
 
-#: hocwp/inc/check.php:534
+#: hocwp/inc/check.php:657
 msgid "Administrator login was rejected because email PIN verification was not completed."
 msgstr ""
 
-#: hocwp/inc/check.php:535 hocwp/inc/check.php:568
+#: hocwp/inc/check.php:658 hocwp/inc/check.php:691
 msgid "Email verification required"
 msgstr ""
 
-#: hocwp/inc/check.php:567
+#: hocwp/inc/check.php:690
 msgid "This administrator session was not verified by email PIN. Sign in again and complete the email verification step."
 msgstr ""
 
-#: hocwp/inc/check.php:681
+#: hocwp/inc/check.php:804
 msgid "The verification request expired. Sign in again to start a new verification."
 msgstr ""
 
-#: hocwp/inc/check.php:685
+#: hocwp/inc/check.php:808
 msgid "Too many incorrect PIN attempts. Sign in again to start a new verification."
 msgstr ""
 
-#: hocwp/inc/check.php:697
+#: hocwp/inc/check.php:820
 msgid "The verification PIN is incorrect. Please try again."
 msgstr ""
 
-#: hocwp/inc/check.php:698
-msgid "A new verification PIN was sent to the email address on your account."
+#: hocwp/inc/check.php:821
+msgid "A new verification PIN email is being sent to the email address on your account."
 msgstr ""
 
-#: hocwp/inc/check.php:699
+#: hocwp/inc/check.php:822
 msgid "Could not send a new verification PIN. Please wait a minute and try again."
 msgstr ""
 
-#: hocwp/inc/check.php:728
+#: hocwp/inc/check.php:859
 msgid "Email verification"
 msgstr ""
 
-#: hocwp/inc/check.php:734
+#: hocwp/inc/check.php:865
 msgid "Email verification PIN"
 msgstr ""
 
-#: hocwp/inc/check.php:739
+#: hocwp/inc/check.php:870
 msgid "Sign in"
 msgstr ""
 
-#: hocwp/inc/check.php:740
+#: hocwp/inc/check.php:871
 msgid "Send a new PIN"
 msgstr ""
 
-#: hocwp/inc/check.php:751
+#: hocwp/inc/check.php:882
 msgid "You are not allowed to manage email two-step verification."
 msgstr ""
 
-#: hocwp/inc/check.php:783
+#: hocwp/inc/check.php:916
 #, php-format
 msgid "[%s] Email PIN verification test"
 msgstr ""
 
-#: hocwp/inc/check.php:785
+#: hocwp/inc/check.php:918
 #, php-format
 msgid ""
 "Your email two-step verification test PIN is: %s\n"
@@ -2526,106 +2530,106 @@ msgid ""
 "Enter it in the WordPress dashboard within 10 minutes to enable the feature."
 msgstr ""
 
-#: hocwp/inc/check.php:878
-msgid "A test PIN was sent. Enter the code from the email to enable two-step login."
+#: hocwp/inc/check.php:1017
+msgid "A test PIN email has been queued. Enter the code from the email to enable two-step login."
 msgstr ""
 
-#: hocwp/inc/check.php:879
+#: hocwp/inc/check.php:1018
 msgid "WordPress could not send the test email. The feature remains disabled."
 msgstr ""
 
-#: hocwp/inc/check.php:880
+#: hocwp/inc/check.php:1019
 msgid "The WordPress administrator email address is invalid."
 msgstr ""
 
-#: hocwp/inc/check.php:881
+#: hocwp/inc/check.php:1020
 msgid "A test PIN was sent recently. Wait one minute before sending another."
 msgstr ""
 
-#: hocwp/inc/check.php:882
+#: hocwp/inc/check.php:1021
 msgid "The test PIN expired. Send a new test email."
 msgstr ""
 
-#: hocwp/inc/check.php:883
+#: hocwp/inc/check.php:1022
 msgid "The test PIN is incorrect. Check the email and try again."
 msgstr ""
 
-#: hocwp/inc/check.php:884
+#: hocwp/inc/check.php:1023
 msgid "Too many incorrect test PIN attempts. Send a new test email."
 msgstr ""
 
-#: hocwp/inc/check.php:885
+#: hocwp/inc/check.php:1024
 msgid "Email two-step login is enabled for administrator accounts."
 msgstr ""
 
-#: hocwp/inc/check.php:886
+#: hocwp/inc/check.php:1025
 msgid "Email two-step login is disabled."
 msgstr ""
 
-#: hocwp/inc/check.php:887
+#: hocwp/inc/check.php:1026
 msgid "The requested action could not be completed."
 msgstr ""
 
-#: hocwp/inc/check.php:894 hocwp/inc/check.php:933
+#: hocwp/inc/check.php:1033 hocwp/inc/check.php:1072
 msgid "Administrator email two-step login"
 msgstr ""
 
-#: hocwp/inc/check.php:895
+#: hocwp/inc/check.php:1034
 msgid ""
 "After an administrator enters the correct password, WordPress sends a one-time PIN to that administrator account’s email address. The login is "
 "completed only after the PIN is correct. PINs expire after 10 minutes and allow up to five attempts."
 msgstr ""
 
-#: hocwp/inc/check.php:903
+#: hocwp/inc/check.php:1042
 msgid "Status: Enabled"
 msgstr ""
 
-#: hocwp/inc/check.php:904
+#: hocwp/inc/check.php:1043
 msgid "Verified setup email:"
 msgstr ""
 
-#: hocwp/inc/check.php:905
+#: hocwp/inc/check.php:1044
 msgid "Disable email two-step login"
 msgstr ""
 
-#: hocwp/inc/check.php:907
+#: hocwp/inc/check.php:1046
 msgid "Status: Disabled"
 msgstr ""
 
-#: hocwp/inc/check.php:908
+#: hocwp/inc/check.php:1047
 msgid ""
 "The test PIN will be sent to the WordPress Administration Email Address. The feature stays disabled until you enter the correct PIN received at "
 "that address."
 msgstr ""
 
-#: hocwp/inc/check.php:909
+#: hocwp/inc/check.php:1048
 msgid "Send test PIN to administrator email"
 msgstr ""
 
-#: hocwp/inc/check.php:917
+#: hocwp/inc/check.php:1056
 msgid "Enter the six-digit test PIN"
 msgstr ""
 
-#: hocwp/inc/check.php:920
+#: hocwp/inc/check.php:1059
 msgid "Verify and enable"
 msgstr ""
 
-#: hocwp/inc/check.php:924
+#: hocwp/inc/check.php:1063
 msgid ""
 "The verified setup email is only used when enabling this feature. Login PINs are sent to each administrator account’s email address, so keep those "
 "addresses valid and accessible."
 msgstr ""
 
-#: hocwp/inc/check.php:934
+#: hocwp/inc/check.php:1073
 msgid "Email 2-Step Login"
 msgstr ""
 
-#: hocwp/inc/check.php:988
+#: hocwp/inc/check.php:1127
 #, php-format
 msgid "[%s] Security Alert: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:994
+#: hocwp/inc/check.php:1133
 #, php-format
 msgid ""
 "Event: %s\n"
@@ -2634,464 +2638,464 @@ msgid ""
 "Time: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1045
+#: hocwp/inc/check.php:1184
 msgid "Unauthorized administrator role revoked"
 msgstr ""
 
-#: hocwp/inc/check.php:1047
+#: hocwp/inc/check.php:1186
 #, php-format
 msgid "Username: %s | User ID: %d | Source: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1070
+#: hocwp/inc/check.php:1209
 msgid "Unauthorized administrator login blocked"
 msgstr ""
 
-#: hocwp/inc/check.php:1076
+#: hocwp/inc/check.php:1215
 msgid "This administrator account is not authorized to log in."
 msgstr ""
 
-#: hocwp/inc/check.php:1117
+#: hocwp/inc/check.php:1256
 msgid "Login failed"
 msgstr ""
 
-#: hocwp/inc/check.php:1119
+#: hocwp/inc/check.php:1258
 #, php-format
 msgid "Username: %s | Error Codes: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1151
+#: hocwp/inc/check.php:1290
 msgid "Authentication cookie expired"
 msgstr ""
 
-#: hocwp/inc/check.php:1318
+#: hocwp/inc/check.php:1457
 msgid "User metadata does not exist."
 msgstr ""
 
-#: hocwp/inc/check.php:1490
+#: hocwp/inc/check.php:1629
 msgid "The WordPress root could not be resolved."
 msgstr ""
 
-#: hocwp/inc/check.php:1499
+#: hocwp/inc/check.php:1638
 #, php-format
 msgid "Invalid monitored path: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1505
+#: hocwp/inc/check.php:1644
 #, php-format
 msgid "Monitored path must be an existing directory inside WordPress: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1512
+#: hocwp/inc/check.php:1651
 msgid "Add at least one monitored directory."
 msgstr ""
 
-#: hocwp/inc/check.php:1620 hocwp/inc/check.php:2190
+#: hocwp/inc/check.php:1759 hocwp/inc/check.php:2329
 msgid "File from the trusted baseline is missing."
 msgstr ""
 
-#: hocwp/inc/check.php:1726 hocwp/inc/check.php:1757
+#: hocwp/inc/check.php:1865 hocwp/inc/check.php:1896
 #, php-format
 msgid "Could not list directory %1$s: %2$s"
 msgstr ""
 
-#: hocwp/inc/check.php:1821
+#: hocwp/inc/check.php:1960
 msgid "The scan queue contains an invalid path."
 msgstr ""
 
-#: hocwp/inc/check.php:1834
+#: hocwp/inc/check.php:1973
 #, php-format
 msgid "Could not hash %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1860
+#: hocwp/inc/check.php:1999
 msgid "Filename matches the administrator watch list."
 msgstr ""
 
-#: hocwp/inc/check.php:1871
+#: hocwp/inc/check.php:2010
 msgid "Non-empty PHP-like file found in uploads; verify whether it is expected."
 msgstr ""
 
-#: hocwp/inc/check.php:1878
+#: hocwp/inc/check.php:2017
 #, php-format
 msgid "Could not read %s"
 msgstr ""
 
-#: hocwp/inc/check.php:1890
+#: hocwp/inc/check.php:2029
 msgid "File contains a high-risk code signature; manual review is required."
 msgstr ""
 
-#: hocwp/inc/check.php:1898
+#: hocwp/inc/check.php:2037
 msgid "File was added after the trusted baseline was created."
 msgstr ""
 
-#: hocwp/inc/check.php:1900
+#: hocwp/inc/check.php:2039
 msgid "File content differs from the trusted baseline."
 msgstr ""
 
-#: hocwp/inc/check.php:1918
+#: hocwp/inc/check.php:2057
 msgid "The scan job identifier is invalid."
 msgstr ""
 
-#: hocwp/inc/check.php:1922
+#: hocwp/inc/check.php:2061
 msgid "The protected scan job directory is unavailable."
 msgstr ""
 
-#: hocwp/inc/check.php:1937
+#: hocwp/inc/check.php:2076
 msgid "The scan job storage path is not safe."
 msgstr ""
 
-#: hocwp/inc/check.php:1943
+#: hocwp/inc/check.php:2082
 msgid "Could not save scan progress to protected storage."
 msgstr ""
 
-#: hocwp/inc/check.php:1958
+#: hocwp/inc/check.php:2097
 msgid "The scan job file is missing or unsafe. Start a new scan."
 msgstr ""
 
-#: hocwp/inc/check.php:1965
+#: hocwp/inc/check.php:2104
 msgid "The saved scan job is invalid. Start a new scan."
 msgstr ""
 
-#: hocwp/inc/check.php:1974 hocwp/inc/check.php:2067
+#: hocwp/inc/check.php:2113 hocwp/inc/check.php:2206
 msgid "You are not allowed to run a file scan."
 msgstr ""
 
-#: hocwp/inc/check.php:1987
+#: hocwp/inc/check.php:2126
 msgid "A file scan is already running for another administrator."
 msgstr ""
 
-#: hocwp/inc/check.php:2080
+#: hocwp/inc/check.php:2219
 msgid "The scan job is missing or expired. Start a new scan."
 msgstr ""
 
-#: hocwp/inc/check.php:2235 hocwp/inc/check.php:2531
+#: hocwp/inc/check.php:2374 hocwp/inc/check.php:2670
 msgid "Baseline was not changed because the scan had read or access errors."
 msgstr ""
 
-#: hocwp/inc/check.php:2337
+#: hocwp/inc/check.php:2476
 msgid "The selected finding does not exist."
 msgstr ""
 
-#: hocwp/inc/check.php:2352
+#: hocwp/inc/check.php:2491
 msgid "The file path or hash is invalid."
 msgstr ""
 
-#: hocwp/inc/check.php:2364
+#: hocwp/inc/check.php:2503
 msgid "The file is missing or outside the WordPress directory."
 msgstr ""
 
-#: hocwp/inc/check.php:2370
+#: hocwp/inc/check.php:2509
 msgid "The file changed after detection. Scan again before changing its trust status."
 msgstr ""
 
-#: hocwp/inc/check.php:2379
+#: hocwp/inc/check.php:2518
 msgid "Core, plugin, and theme files are report-only. Replace them from a trusted source instead."
 msgstr ""
 
-#: hocwp/inc/check.php:2383
+#: hocwp/inc/check.php:2522
 msgid "The quarantine directory could not be protected or written."
 msgstr ""
 
-#: hocwp/inc/check.php:2389
+#: hocwp/inc/check.php:2528
 msgid "The source path is invalid."
 msgstr ""
 
-#: hocwp/inc/check.php:2395
+#: hocwp/inc/check.php:2534
 msgid "The source file no longer exists or is outside WordPress."
 msgstr ""
 
-#: hocwp/inc/check.php:2401
+#: hocwp/inc/check.php:2540
 msgid "The file changed after detection. Scan again before quarantining it."
 msgstr ""
 
-#: hocwp/inc/check.php:2408
+#: hocwp/inc/check.php:2547
 msgid "Could not move the file into quarantine."
 msgstr ""
 
-#: hocwp/inc/check.php:2417 hocwp/inc/check.php:2461
+#: hocwp/inc/check.php:2556 hocwp/inc/check.php:2600
 msgid "The quarantine directory is unavailable or not protected."
 msgstr ""
 
-#: hocwp/inc/check.php:2421 hocwp/inc/check.php:2465
+#: hocwp/inc/check.php:2560 hocwp/inc/check.php:2604
 msgid "The quarantine record is invalid."
 msgstr ""
 
-#: hocwp/inc/check.php:2428
+#: hocwp/inc/check.php:2567
 msgid "The original path is invalid."
 msgstr ""
 
-#: hocwp/inc/check.php:2442
+#: hocwp/inc/check.php:2581
 msgid "The original path is unavailable or already occupied; no file was overwritten."
 msgstr ""
 
-#: hocwp/inc/check.php:2448 hocwp/inc/check.php:2478
+#: hocwp/inc/check.php:2587 hocwp/inc/check.php:2617
 msgid "The quarantined file hash does not match its record."
 msgstr ""
 
-#: hocwp/inc/check.php:2452
+#: hocwp/inc/check.php:2591
 msgid "Could not restore the file."
 msgstr ""
 
-#: hocwp/inc/check.php:2472
+#: hocwp/inc/check.php:2611
 msgid "The quarantined file could not be found."
 msgstr ""
 
-#: hocwp/inc/check.php:2482
+#: hocwp/inc/check.php:2621
 msgid "Could not permanently delete the quarantined file."
 msgstr ""
 
-#: hocwp/inc/check.php:2491
+#: hocwp/inc/check.php:2630
 msgid "You are not allowed to manage file security."
 msgstr ""
 
-#: hocwp/inc/check.php:2604
+#: hocwp/inc/check.php:2743
 msgid "This file is not trusted with the recorded hash."
 msgstr ""
 
-#: hocwp/inc/check.php:2609
+#: hocwp/inc/check.php:2748
 msgid "This finding no longer allows the requested action. Refresh and review its status."
 msgstr ""
 
-#: hocwp/inc/check.php:2650
+#: hocwp/inc/check.php:2789
 msgid "Scan completed."
 msgstr ""
 
-#: hocwp/inc/check.php:2651
+#: hocwp/inc/check.php:2790
 msgid "Settings saved."
 msgstr ""
 
-#: hocwp/inc/check.php:2652
+#: hocwp/inc/check.php:2791
 msgid "Trusted baseline saved. Review scan findings before relying on it."
 msgstr ""
 
-#: hocwp/inc/check.php:2653
+#: hocwp/inc/check.php:2792
 msgid "File moved to quarantine."
 msgstr ""
 
-#: hocwp/inc/check.php:2654
+#: hocwp/inc/check.php:2793
 msgid "File restored."
 msgstr ""
 
-#: hocwp/inc/check.php:2655
+#: hocwp/inc/check.php:2794
 msgid "Quarantined file permanently deleted."
 msgstr ""
 
-#: hocwp/inc/check.php:2656
+#: hocwp/inc/check.php:2795
 msgid "Finding marked as reviewed."
 msgstr ""
 
-#: hocwp/inc/check.php:2657
+#: hocwp/inc/check.php:2796
 msgid "File trusted for its current SHA-256 hash. Changes to its contents will still be detected."
 msgstr ""
 
-#: hocwp/inc/check.php:2658
+#: hocwp/inc/check.php:2797
 msgid "File trust removed. It will be reported again if a scan still finds it suspicious."
 msgstr ""
 
-#: hocwp/inc/check.php:2659
+#: hocwp/inc/check.php:2798
 msgid "The action failed. Check the message below and the PHP error log."
 msgstr ""
 
-#: hocwp/inc/check.php:2778 hocwp/inc/check.php:2998
+#: hocwp/inc/check.php:2917 hocwp/inc/check.php:3137
 msgid "File Security Monitor"
 msgstr ""
 
-#: hocwp/inc/check.php:2779
+#: hocwp/inc/check.php:2918
 msgid ""
 "Hourly monitoring uses WordPress Cron, so scans run when the site receives a request. Findings are indicators for manual review, not proof of "
 "malware."
 msgstr ""
 
-#: hocwp/inc/check.php:2781
+#: hocwp/inc/check.php:2920
 msgid ""
 "Lightweight scan scope: files directly in the WordPress root, directly in wp-content, and directly inside each immediate wp-content subfolder. It "
 "does not descend into plugin, theme, or uploads subfolders, so many plugin/theme source files and dated uploads are not scanned."
 msgstr ""
 
-#: hocwp/inc/check.php:2795
+#: hocwp/inc/check.php:2934
 msgid "The quarantine directory or its web-access protections could not be prepared."
 msgstr ""
 
-#: hocwp/inc/check.php:2800
+#: hocwp/inc/check.php:2939
 msgid ""
 "This server appears to use Nginx. Nginx does not enforce .htaccess; configure a server-level deny rule for wp-content/quarantines. Quarantined "
 "files use a non-executable .qtn extension but may otherwise be downloadable."
 msgstr ""
 
-#: hocwp/inc/check.php:2805
+#: hocwp/inc/check.php:2944
 msgid "Last scan:"
 msgstr ""
 
-#: hocwp/inc/check.php:2806 hocwp/inc/check.php:3021
+#: hocwp/inc/check.php:2945 hocwp/inc/check.php:3160
 msgid "Never"
 msgstr ""
 
-#: hocwp/inc/check.php:2809
+#: hocwp/inc/check.php:2948
 msgid "Scan now"
 msgstr ""
 
-#: hocwp/inc/check.php:2812
+#: hocwp/inc/check.php:2951
 msgid "Create / replace trusted baseline"
 msgstr ""
 
-#: hocwp/inc/check.php:2819
+#: hocwp/inc/check.php:2958
 msgid "Scan settings"
 msgstr ""
 
-#: hocwp/inc/check.php:2820
+#: hocwp/inc/check.php:2959
 msgid ""
 "Enter directories relative to the WordPress root, one per line. The defaults scan the WordPress root and wp-content. Each selected directory is "
 "scanned one level deep; selecting wp-content also checks files directly inside its immediate subfolders. Deeper plugin/theme folders are "
 "intentionally skipped to reduce hosting load."
 msgstr ""
 
-#: hocwp/inc/check.php:2825
+#: hocwp/inc/check.php:2964
 msgid "Directories to scan"
 msgstr ""
 
-#: hocwp/inc/check.php:2827
+#: hocwp/inc/check.php:2966
 msgid "Exact filenames to flag (one per line; no automatic deletion)"
 msgstr ""
 
-#: hocwp/inc/check.php:2829
+#: hocwp/inc/check.php:2968
 msgid "Save settings"
 msgstr ""
 
-#: hocwp/inc/check.php:2832
+#: hocwp/inc/check.php:2971
 msgid "Findings"
 msgstr ""
 
-#: hocwp/inc/check.php:2836
+#: hocwp/inc/check.php:2975
 msgid "Detected / last seen"
 msgstr ""
 
-#: hocwp/inc/check.php:2837
+#: hocwp/inc/check.php:2976
 msgid "File"
 msgstr ""
 
-#: hocwp/inc/check.php:2838
+#: hocwp/inc/check.php:2977
 msgid "Reason"
 msgstr ""
 
-#: hocwp/inc/check.php:2839
+#: hocwp/inc/check.php:2978
 msgid "SHA-256"
 msgstr ""
 
-#: hocwp/inc/check.php:2840
+#: hocwp/inc/check.php:2979
 msgid "Status / actions"
 msgstr ""
 
-#: hocwp/inc/check.php:2846
+#: hocwp/inc/check.php:2985
 msgid "No findings recorded yet. A clean result does not guarantee that the site is malware-free."
 msgstr ""
 
-#: hocwp/inc/check.php:2860
+#: hocwp/inc/check.php:2999
 msgid "Trust this exact version"
 msgstr ""
 
-#: hocwp/inc/check.php:2860
+#: hocwp/inc/check.php:2999
 msgid "Trust only this exact file content (SHA-256). A future change to the file will be reported."
 msgstr ""
 
-#: hocwp/inc/check.php:2862
+#: hocwp/inc/check.php:3001
 msgid "Quarantine"
 msgstr ""
 
-#: hocwp/inc/check.php:2864
+#: hocwp/inc/check.php:3003
 msgid "Protected code: reinstall it from a trusted source instead of moving it."
 msgstr ""
 
-#: hocwp/inc/check.php:2866
+#: hocwp/inc/check.php:3005
 msgid "Mark reviewed"
 msgstr ""
 
-#: hocwp/inc/check.php:2868
+#: hocwp/inc/check.php:3007
 msgid "Restore"
 msgstr ""
 
-#: hocwp/inc/check.php:2869
+#: hocwp/inc/check.php:3008
 msgid "Delete permanently"
 msgstr ""
 
-#: hocwp/inc/check.php:2869
+#: hocwp/inc/check.php:3008
 msgid "Permanently delete the quarantined file? This cannot be undone."
 msgstr ""
 
-#: hocwp/inc/check.php:2871
+#: hocwp/inc/check.php:3010
 msgid "This exact file version is trusted; a content change will be scanned again."
 msgstr ""
 
-#: hocwp/inc/check.php:2872
+#: hocwp/inc/check.php:3011
 msgid "Remove trust"
 msgstr ""
 
-#: hocwp/inc/check.php:2910
+#: hocwp/inc/check.php:3049
 msgid "The scan request failed."
 msgstr ""
 
-#: hocwp/inc/check.php:2951
+#: hocwp/inc/check.php:3090
 msgid "Only create a baseline after verifying the site is clean. Continue?"
 msgstr ""
 
-#: hocwp/inc/check.php:2961
+#: hocwp/inc/check.php:3100
 msgid "Preparing scan..."
 msgstr ""
 
-#: hocwp/inc/check.php:2999
+#: hocwp/inc/check.php:3138
 msgid "File Security"
 msgstr ""
 
-#: hocwp/inc/check.php:3020
+#: hocwp/inc/check.php:3159
 #, php-format
 msgid "Pending review: %1$d | Quarantined: %2$d"
 msgstr ""
 
-#: hocwp/inc/check.php:3021
+#: hocwp/inc/check.php:3160
 #, php-format
 msgid "Last scan: %s"
 msgstr ""
 
-#: hocwp/inc/check.php:3022 hocwp/inc/check.php:3047
+#: hocwp/inc/check.php:3161 hocwp/inc/check.php:3186
 msgid "Open File Security"
 msgstr ""
 
-#: hocwp/inc/check.php:3028
+#: hocwp/inc/check.php:3167
 msgid "WordPress file security monitor"
 msgstr ""
 
-#: hocwp/inc/check.php:3045
+#: hocwp/inc/check.php:3184
 msgid "The file monitor has not completed a recent scan."
 msgstr ""
 
-#: hocwp/inc/check.php:3046
+#: hocwp/inc/check.php:3185
 msgid ""
 "Run a manual scan and review its findings. WordPress Cron runs only when the site receives a request, so low-traffic sites may need a real server "
 "scheduler."
 msgstr ""
 
-#: hocwp/inc/check.php:3055
+#: hocwp/inc/check.php:3194
 #, php-format
 msgid "File monitor has %d finding(s) requiring review."
 msgstr ""
 
-#: hocwp/inc/check.php:3056
+#: hocwp/inc/check.php:3195
 msgid "Review the file monitor. Findings are not proof of malware."
 msgstr ""
 
-#: hocwp/inc/check.php:3057
+#: hocwp/inc/check.php:3196
 msgid "Review findings"
 msgstr ""
 
-#: hocwp/inc/check.php:3064
+#: hocwp/inc/check.php:3203
 msgid "No unreviewed file findings were recorded in the last scan."
 msgstr ""
 
-#: hocwp/inc/check.php:3065
+#: hocwp/inc/check.php:3204
 msgid "This heuristic monitor does not guarantee that the website is malware-free."
 msgstr ""
 
-#: hocwp/inc/check.php:3106
+#: hocwp/inc/check.php:3245
 msgid "File Security Status"
 msgstr ""
 

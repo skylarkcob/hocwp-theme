@@ -230,6 +230,115 @@ function ht_email_2fa_code_hash($code)
     return hash_hmac('sha256', (string) $code, wp_salt('auth'));
 }
 
+function ht_format_email_pin_code_html($code)
+{
+    return '<strong style="font-size: 20px;font-weight: 700;letter-spacing: 5px; margin: 0 5px;">' . esc_html($code) . '</strong>';
+}
+
+function ht_email_2fa_queue_mail($email, $subject, $message, $expires_at, $failure_action)
+{
+    $job_id = bin2hex(random_bytes(16));
+    $job_key = 'ht_email_2fa_mail_' . $job_id;
+    $job = [
+        'email' => $email,
+        'subject' => $subject,
+        'message' => $message,
+        'expires_at' => (int) $expires_at,
+        'failure_action' => $failure_action,
+    ];
+
+    if (!set_transient($job_key, $job, max(1, (int) $expires_at - time()))) {
+        return new WP_Error(
+            'ht_email_2fa_queue_failed',
+            __('Could not save the verification PIN email for background delivery. Please try again.', 'hocwp-theme')
+        );
+    }
+
+    $scheduled = wp_schedule_single_event(time(), 'ht_email_2fa_send_queued_mail', [$job_id]);
+
+    if (false === $scheduled || is_wp_error($scheduled)) {
+        delete_transient($job_key);
+
+        return new WP_Error(
+            'ht_email_2fa_queue_failed',
+            __('Could not queue the verification PIN email. Please try again.', 'hocwp-theme')
+        );
+    }
+
+    return true;
+}
+
+function ht_email_2fa_send_queued_mail($job_id)
+{
+    $job_id = sanitize_key($job_id);
+    $job_key = 'ht_email_2fa_mail_' . $job_id;
+    $job = get_transient($job_key);
+
+    if (!is_array($job)) {
+        return;
+    }
+
+    $failure_action = isset($job['failure_action']) && is_array($job['failure_action'])
+        ? $job['failure_action']
+        : [];
+    $type = $failure_action['type'] ?? '';
+    $challenge_key = 'login' === $type
+        ? (string) ($failure_action['challenge_key'] ?? '')
+        : ('setup' === $type ? (string) ($failure_action['setup_key'] ?? '') : '');
+    $challenge = $challenge_key ? get_transient($challenge_key) : false;
+
+    if (
+        !is_array($challenge)
+        || empty($failure_action['code_hash'])
+        || empty($challenge['code_hash'])
+        || !hash_equals((string) $challenge['code_hash'], (string) $failure_action['code_hash'])
+    ) {
+        delete_transient($job_key);
+
+        return;
+    }
+
+    $sent = (int) ($job['expires_at'] ?? 0) >= time()
+        && wp_mail($job['email'], $job['subject'], $job['message']);
+    delete_transient($job_key);
+
+    if ($sent) {
+        return;
+    }
+
+    if ('login' === $type) {
+        $current_challenge = get_transient($challenge_key);
+
+        if (
+            is_array($current_challenge)
+            && isset($current_challenge['code_hash'])
+            && hash_equals((string) $current_challenge['code_hash'], (string) $failure_action['code_hash'])
+        ) {
+            delete_transient($challenge_key);
+            delete_transient((string) ($failure_action['rate_key'] ?? ''));
+            ht_email_2fa_record_status((int) ($failure_action['user_id'] ?? 0), 'failed');
+        }
+    } elseif ('setup' === $type) {
+        $current_challenge = get_transient($challenge_key);
+
+        if (
+            is_array($current_challenge)
+            && isset($current_challenge['code_hash'])
+            && hash_equals((string) $current_challenge['code_hash'], (string) $failure_action['code_hash'])
+        ) {
+            delete_transient($challenge_key);
+            delete_transient((string) ($failure_action['rate_key'] ?? ''));
+        }
+    }
+
+    ldc_check_log(sprintf(
+        'Email PIN delivery failed for job %s.',
+        $job_id
+    ));
+}
+
+add_action('ht_email_2fa_send_queued_mail', 'ht_email_2fa_send_queued_mail');
+
 function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0, $remember = null)
 {
     $settings = ht_email_2fa_settings();
@@ -272,35 +381,49 @@ function ht_email_2fa_send_login_code($user, $token = '', $attempts = 0, $rememb
     $message = sprintf(
         __("A login was attempted for the administrator account “%1\$s”.\n\nYour one-time PIN is: %2\$s\n\nIt expires in 10 minutes. If you did not initiate this login, you can ignore this message.", 'hocwp-theme'),
         $user->user_login,
-        '<strong style="font-size: 20px;font-weight: 700;letter-spacing: 5px; margin: 0 5px;">' . esc_html($code) . '</strong>'
+        ht_format_email_pin_code_html($code)
     );
-
-    if (!wp_mail($user->user_email, $subject, $message)) {
-        ht_email_2fa_record_status($user->ID, 'failed');
-
-        return new WP_Error('ht_email_2fa_mail_failed', __('WordPress could not send the verification PIN. No login was granted; contact the site administrator.', 'hocwp-theme'));
-    }
-
-    set_transient(ht_email_2fa_challenge_key($token), [
+    $challenge_key = ht_email_2fa_challenge_key($token);
+    set_transient($challenge_key, [
         'user_id' => (int) $user->ID,
         'code_hash' => ht_email_2fa_code_hash($code),
         'attempts' => (int) $attempts,
         'remember' => (bool) $remember,
         'expires_at' => $expires,
     ], 10 * MINUTE_IN_SECONDS);
-    set_transient($rate_key, 1, MINUTE_IN_SECONDS);
-
     if (!ht_email_2fa_set_challenge_cookie($token, $expires)) {
-        delete_transient(ht_email_2fa_challenge_key($token));
+        delete_transient($challenge_key);
+        ht_email_2fa_record_status($user->ID, 'failed');
+
+        return new WP_Error('ht_email_2fa_cookie_failed', __('A secure browser challenge could not be created. Please try logging in again.', 'hocwp-theme'));
+    }
+
+    set_transient($rate_key, 1, MINUTE_IN_SECONDS);
+    $queued = ht_email_2fa_queue_mail(
+        $user->user_email,
+        $subject,
+        $message,
+        $expires,
+        [
+            'type' => 'login',
+            'user_id' => (int) $user->ID,
+            'challenge_key' => $challenge_key,
+            'rate_key' => $rate_key,
+            'code_hash' => ht_email_2fa_code_hash($code),
+        ]
+    );
+
+    if (is_wp_error($queued)) {
+        ht_email_2fa_clear_challenge($token);
         delete_transient($rate_key);
         ht_email_2fa_record_status($user->ID, 'failed');
 
-        return new WP_Error('ht_email_2fa_cookie_failed', __('The PIN was sent, but a secure browser challenge could not be created. Please try logging in again.', 'hocwp-theme'));
+        return $queued;
     }
 
     ht_email_2fa_record_status($user->ID, 'pending');
 
-    return new WP_Error('ht_email_2fa_code_sent', __('A verification PIN was sent to the email address on your account. Enter it below to finish signing in.', 'hocwp-theme'));
+    return new WP_Error('ht_email_2fa_code_sent', __('A verification PIN email is being sent to the email address on your account. Enter the PIN below to finish signing in.', 'hocwp-theme'));
 }
 
 function ht_email_2fa_login_step_url($redirect_to = '', $error = '')
@@ -695,7 +818,7 @@ add_filter('login_message', function ($message) {
 
     $messages = [
         'invalid' => __('The verification PIN is incorrect. Please try again.', 'hocwp-theme'),
-        'resent' => __('A new verification PIN was sent to the email address on your account.', 'hocwp-theme'),
+        'resent' => __('A new verification PIN email is being sent to the email address on your account.', 'hocwp-theme'),
         'send_failed' => __('Could not send a new verification PIN. Please wait a minute and try again.', 'hocwp-theme'),
     ];
 
@@ -703,10 +826,18 @@ add_filter('login_message', function ($message) {
         ? sanitize_key(wp_unslash($_GET['ht_email_2fa_error']))
         : '';
 
-    $text = $messages[$error] ?? __('A verification PIN was sent to the email address on your account. Enter it below to finish signing in.', 'hocwp-theme');
+    $text = $messages[$error] ?? __('A verification PIN email is being sent to the email address on your account. Enter the PIN below to finish signing in.', 'hocwp-theme');
 
     return $message . '<p class="message">' . esc_html($text) . '</p>';
 });
+
+function ht_email_pin_input_html($name, $id, $class)
+{
+    $style = ' style="margin-top: 3px;letter-spacing: 24px;text-align: center;font-weight: 700;padding: 6px 10px 5px 35px;background-color: #fafafa;font-family: arial, sans-serif;font-size: 17px;line-height: 1.5;max-width: 100%;box-sizing: border-box;"';
+?>
+    <input<?php echo $style; ?> type="text" name="<?php echo esc_attr($name); ?>" id="<?php echo esc_attr($id); ?>" class="<?php echo esc_attr($class); ?>" value="" size="20" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
+    <?php
+}
 
 add_action('login_form_ht_email_2fa_verify', function () {
     $browser_challenge = ht_email_2fa_browser_challenge();
@@ -726,21 +857,21 @@ add_action('login_form_ht_email_2fa_verify', function () {
         site_url('wp-login.php', 'login_post')
     );
     login_header(__('Email verification', 'hocwp-theme'));
-?>
-    <form name="ht-email-2fa-form" id="loginform" action="<?php echo esc_url($form_action); ?>" method="post">
-        <input type="hidden" name="ht_email_2fa_pin_step" value="1">
-        <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>">
-        <p>
-            <label for="ht-email-2fa-pin"><?php esc_html_e('Email verification PIN', 'hocwp-theme'); ?><br>
-                <input style="margin-top:2px;letter-spacing: 20px;text-align: center;font-weight: 500;padding: 5px 10px;background-color: #fafafa;" type="text" name="ht_email_2fa_pin" id="ht-email-2fa-pin" class="input" value="" size="20" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
-            </label>
-        </p>
-        <p class="submit" style="display: flex;align-items: stretch;flex-direction: row-reverse;justify-content: space-between;gap: 10px;">
-            <button type="submit" name="wp-submit" class="button button-primary button-large"><?php esc_html_e('Sign in', 'hocwp-theme'); ?></button>
-            <button type="submit" name="ht_email_2fa_resend" value="1" class="button button-secondary" formnovalidate><?php esc_html_e('Send a new PIN', 'hocwp-theme'); ?></button>
-        </p>
-    </form>
-<?php
+    ?>
+        <form name="ht-email-2fa-form" id="loginform" action="<?php echo esc_url($form_action); ?>" method="post">
+            <input type="hidden" name="ht_email_2fa_pin_step" value="1">
+            <input type="hidden" name="redirect_to" value="<?php echo esc_attr($redirect_to); ?>">
+            <p>
+                <label for="ht-email-2fa-pin"><?php esc_html_e('Email verification PIN', 'hocwp-theme'); ?><br>
+                    <?php ht_email_pin_input_html('ht_email_2fa_pin', 'ht-email-2fa-pin', 'input'); ?>
+                </label>
+            </p>
+            <p class="submit" style="display: flex;align-items: stretch;flex-direction: row-reverse;justify-content: space-between;gap: 10px;">
+                <button type="submit" name="wp-submit" class="button button-primary button-large"><?php esc_html_e('Sign in', 'hocwp-theme'); ?></button>
+                <button type="submit" name="ht_email_2fa_resend" value="1" class="button button-secondary" formnovalidate><?php esc_html_e('Send a new PIN', 'hocwp-theme'); ?></button>
+            </p>
+        </form>
+    <?php
     login_footer('ht-email-2fa-pin');
     exit;
 });
@@ -778,21 +909,29 @@ function ht_email_2fa_handle_admin_action()
                 'attempts' => 0,
                 'expires_at' => time() + (10 * MINUTE_IN_SECONDS),
             ];
-            $sent = wp_mail(
+            set_transient($setup_key, $test, 10 * MINUTE_IN_SECONDS);
+            set_transient($setup_key . '_rate', 1, MINUTE_IN_SECONDS);
+            $queued = ht_email_2fa_queue_mail(
                 $email,
                 sprintf(__('[%s] Email PIN verification test', 'hocwp-theme'), get_bloginfo('name')),
                 sprintf(
                     __("Your email two-step verification test PIN is: %s\n\nEnter it in the WordPress dashboard within 10 minutes to enable the feature.", 'hocwp-theme'),
-                    $code
-                )
+                    ht_format_email_pin_code_html($code)
+                ),
+                $test['expires_at'],
+                [
+                    'type' => 'setup',
+                    'setup_key' => $setup_key,
+                    'rate_key' => $setup_key . '_rate',
+                    'code_hash' => ht_email_2fa_code_hash($code),
+                ]
             );
 
-            if ($sent) {
-                set_transient($setup_key, $test, 10 * MINUTE_IN_SECONDS);
-                set_transient($setup_key . '_rate', 1, MINUTE_IN_SECONDS);
+            if (!is_wp_error($queued)) {
                 $notice = 'test_sent';
             } else {
                 delete_transient($setup_key);
+                delete_transient($setup_key . '_rate');
                 $notice = 'mail_failed';
             }
         }
@@ -856,14 +995,14 @@ function ht_email_2fa_handle_admin_action()
 
 function ht_email_2fa_action_form($task, $label, $button_class = 'button')
 {
-?>
-    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <input type="hidden" name="action" value="ht_email_2fa_action">
-        <input type="hidden" name="ht_email_2fa_task" value="<?php echo esc_attr($task); ?>">
-        <?php wp_nonce_field('ht_email_2fa_' . $task); ?>
-        <p><?php submit_button($label, $button_class, 'submit', false); ?></p>
-    </form>
-<?php
+    ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <input type="hidden" name="action" value="ht_email_2fa_action">
+            <input type="hidden" name="ht_email_2fa_task" value="<?php echo esc_attr($task); ?>">
+            <?php wp_nonce_field('ht_email_2fa_' . $task); ?>
+            <p><?php submit_button($label, $button_class, 'submit', false); ?></p>
+        </form>
+    <?php
 }
 
 function ht_email_2fa_admin_page()
@@ -875,7 +1014,7 @@ function ht_email_2fa_admin_page()
     $settings = ht_email_2fa_settings();
     $setup = get_transient('ht_email_2fa_setup_' . get_current_user_id());
     $notices = [
-        'test_sent' => __('A test PIN was sent. Enter the code from the email to enable two-step login.', 'hocwp-theme'),
+        'test_sent' => __('A test PIN email has been queued. Enter the code from the email to enable two-step login.', 'hocwp-theme'),
         'mail_failed' => __('WordPress could not send the test email. The feature remains disabled.', 'hocwp-theme'),
         'invalid_email' => __('The WordPress administrator email address is invalid.', 'hocwp-theme'),
         'wait' => __('A test PIN was sent recently. Wait one minute before sending another.', 'hocwp-theme'),
@@ -889,41 +1028,41 @@ function ht_email_2fa_admin_page()
     $notice = isset($_GET['ht_email_2fa_notice'])
         ? sanitize_key(wp_unslash($_GET['ht_email_2fa_notice']))
         : '';
-?>
-    <div class="wrap">
-        <h1><?php esc_html_e('Administrator email two-step login', 'hocwp-theme'); ?></h1>
-        <p><?php esc_html_e('After an administrator enters the correct password, WordPress sends a one-time PIN to that administrator account’s email address. The login is completed only after the PIN is correct. PINs expire after 10 minutes and allow up to five attempts.', 'hocwp-theme'); ?></p>
-        <?php if (isset($notices[$notice])) : ?>
-            <div class="notice <?php echo in_array($notice, ['mail_failed', 'invalid_email', 'test_expired', 'test_invalid', 'test_attempts_exceeded', 'error'], true) ? 'notice-error' : 'notice-success'; ?> is-dismissible">
-                <p><?php echo esc_html($notices[$notice]); ?></p>
-            </div>
-        <?php endif; ?>
-
-        <?php if (!empty($settings['enabled'])) : ?>
-            <p><strong><?php esc_html_e('Status: Enabled', 'hocwp-theme'); ?></strong></p>
-            <p><?php esc_html_e('Verified setup email:', 'hocwp-theme'); ?> <?php echo esc_html($settings['email']); ?></p>
-            <?php ht_email_2fa_action_form('disable', __('Disable email two-step login', 'hocwp-theme'), 'delete'); ?>
-        <?php else : ?>
-            <p><strong><?php esc_html_e('Status: Disabled', 'hocwp-theme'); ?></strong></p>
-            <p><?php esc_html_e('The test PIN will be sent to the WordPress Administration Email Address. The feature stays disabled until you enter the correct PIN received at that address.', 'hocwp-theme'); ?></p>
-            <?php ht_email_2fa_action_form('send_test', __('Send test PIN to administrator email', 'hocwp-theme')); ?>
-
-            <?php if (is_array($setup) && !empty($setup['email']) && (int) ($setup['expires_at'] ?? 0) >= time()) : ?>
-                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                    <input type="hidden" name="action" value="ht_email_2fa_action">
-                    <input type="hidden" name="ht_email_2fa_task" value="verify_test">
-                    <?php wp_nonce_field('ht_email_2fa_verify_test'); ?>
-                    <p>
-                        <label for="ht-email-2fa-test-pin" style="margin-bottom:5px;display:inline-block;"><?php esc_html_e('Enter the six-digit test PIN', 'hocwp-theme'); ?></label><br>
-                        <input type="text" name="test_pin" id="ht-email-2fa-test-pin" class="regular-text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-                    </p>
-                    <p><?php submit_button(__('Verify and enable', 'hocwp-theme')); ?></p>
-                </form>
+    ?>
+        <div class="wrap">
+            <h1><?php esc_html_e('Administrator email two-step login', 'hocwp-theme'); ?></h1>
+            <p><?php esc_html_e('After an administrator enters the correct password, WordPress sends a one-time PIN to that administrator account’s email address. The login is completed only after the PIN is correct. PINs expire after 10 minutes and allow up to five attempts.', 'hocwp-theme'); ?></p>
+            <?php if (isset($notices[$notice])) : ?>
+                <div class="notice <?php echo in_array($notice, ['mail_failed', 'invalid_email', 'test_expired', 'test_invalid', 'test_attempts_exceeded', 'error'], true) ? 'notice-error' : 'notice-success'; ?> is-dismissible">
+                    <p><?php echo esc_html($notices[$notice]); ?></p>
+                </div>
             <?php endif; ?>
-        <?php endif; ?>
-        <p class="description"><?php esc_html_e('The verified setup email is only used when enabling this feature. Login PINs are sent to each administrator account’s email address, so keep those addresses valid and accessible.', 'hocwp-theme'); ?></p>
-    </div>
-<?php
+
+            <?php if (!empty($settings['enabled'])) : ?>
+                <p><strong><?php esc_html_e('Status: Enabled', 'hocwp-theme'); ?></strong></p>
+                <p><?php esc_html_e('Verified setup email:', 'hocwp-theme'); ?> <?php echo esc_html($settings['email']); ?></p>
+                <?php ht_email_2fa_action_form('disable', __('Disable email two-step login', 'hocwp-theme'), 'delete'); ?>
+            <?php else : ?>
+                <p><strong><?php esc_html_e('Status: Disabled', 'hocwp-theme'); ?></strong></p>
+                <p><?php esc_html_e('The test PIN will be sent to the WordPress Administration Email Address. The feature stays disabled until you enter the correct PIN received at that address.', 'hocwp-theme'); ?></p>
+                <?php ht_email_2fa_action_form('send_test', __('Send test PIN to administrator email', 'hocwp-theme')); ?>
+
+                <?php if (is_array($setup) && !empty($setup['email']) && (int) ($setup['expires_at'] ?? 0) >= time()) : ?>
+                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                        <input type="hidden" name="action" value="ht_email_2fa_action">
+                        <input type="hidden" name="ht_email_2fa_task" value="verify_test">
+                        <?php wp_nonce_field('ht_email_2fa_verify_test'); ?>
+                        <p>
+                            <label for="ht-email-2fa-test-pin" style="margin-bottom:5px;display:inline-block;"><?php esc_html_e('Enter the six-digit test PIN', 'hocwp-theme'); ?></label><br>
+                            <?php ht_email_pin_input_html('test_pin', 'ht-email-2fa-test-pin', 'regular-text'); ?>
+                        </p>
+                        <p><?php submit_button(__('Verify and enable', 'hocwp-theme')); ?></p>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
+            <p class="description"><?php esc_html_e('The verified setup email is only used when enabling this feature. Login PINs are sent to each administrator account’s email address, so keep those addresses valid and accessible.', 'hocwp-theme'); ?></p>
+        </div>
+    <?php
 }
 
 function ht_email_2fa_register_admin_page()
@@ -2622,21 +2761,21 @@ function ht_file_guard_handle_action()
 
 function ht_file_guard_action_form($task, $label, $id = '', $confirm = '')
 {
-?>
-    <span class="ht-file-guard-action ht-file-guard-action-<?php echo esc_attr($task); ?>">
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <input type="hidden" name="action" value="ht_file_guard_action">
-            <input type="hidden" name="ht_file_guard_task" value="<?php echo esc_attr($task); ?>">
-            <?php if ($id) : ?>
-                <input type="hidden" name="record_id" value="<?php echo esc_attr($id); ?>">
-            <?php endif; ?>
-            <?php wp_nonce_field('ht_file_guard_' . $task); ?>
-            <button type="submit" class="button" <?php echo $confirm ? 'onclick="return confirm(\'' . esc_js($confirm) . '\')"' : ''; ?>>
-                <?php echo esc_html($label); ?>
-            </button>
-        </form>
-    </span>
-<?php
+    ?>
+        <span class="ht-file-guard-action ht-file-guard-action-<?php echo esc_attr($task); ?>">
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="ht_file_guard_action">
+                <input type="hidden" name="ht_file_guard_task" value="<?php echo esc_attr($task); ?>">
+                <?php if ($id) : ?>
+                    <input type="hidden" name="record_id" value="<?php echo esc_attr($id); ?>">
+                <?php endif; ?>
+                <?php wp_nonce_field('ht_file_guard_' . $task); ?>
+                <button type="submit" class="button" <?php echo $confirm ? 'onclick="return confirm(\'' . esc_js($confirm) . '\')"' : ''; ?>>
+                    <?php echo esc_html($label); ?>
+                </button>
+            </form>
+        </span>
+    <?php
 }
 
 function ht_file_guard_admin_page()
@@ -2659,336 +2798,336 @@ function ht_file_guard_admin_page()
         'error' => __('The action failed. Check the message below and the PHP error log.', 'hocwp-theme'),
     ];
     $notice = isset($_GET['ht_file_guard_notice']) ? sanitize_key(wp_unslash($_GET['ht_file_guard_notice'])) : '';
-?>
-    <div class="wrap">
-        <style>
-            .ht-file-guard-action {
-                display: inline-block;
-                margin: 2px;
-                vertical-align: middle;
-            }
+    ?>
+        <div class="wrap">
+            <style>
+                .ht-file-guard-action {
+                    display: inline-block;
+                    margin: 2px;
+                    vertical-align: middle;
+                }
 
-            .ht-file-guard-action form {
-                display: inline;
-            }
+                .ht-file-guard-action form {
+                    display: inline;
+                }
 
-            .ht-file-guard-action .button {
-                border-width: 1px;
-                border-style: solid;
-                font-weight: 600;
-            }
+                .ht-file-guard-action .button {
+                    border-width: 1px;
+                    border-style: solid;
+                    font-weight: 600;
+                }
 
-            .ht-file-guard-action-trust .button {
-                border-color: #16803c;
-                background: #e7f5ec;
-                color: #11632e;
-            }
+                .ht-file-guard-action-trust .button {
+                    border-color: #16803c;
+                    background: #e7f5ec;
+                    color: #11632e;
+                }
 
-            .ht-file-guard-action-ignore .button {
-                border-color: #646970;
-                background: #f0f0f1;
-                color: #3c434a;
-            }
+                .ht-file-guard-action-ignore .button {
+                    border-color: #646970;
+                    background: #f0f0f1;
+                    color: #3c434a;
+                }
 
-            .ht-file-guard-action-quarantine .button {
-                border-color: #b26200;
-                background: #fff3e0;
-                color: #814900;
-            }
+                .ht-file-guard-action-quarantine .button {
+                    border-color: #b26200;
+                    background: #fff3e0;
+                    color: #814900;
+                }
 
-            .ht-file-guard-action-restore .button,
-            .ht-file-guard-action-scan .button {
-                border-color: #2271b1;
-                background: #eaf3fa;
-                color: #135e96;
-            }
+                .ht-file-guard-action-restore .button,
+                .ht-file-guard-action-scan .button {
+                    border-color: #2271b1;
+                    background: #eaf3fa;
+                    color: #135e96;
+                }
 
-            .ht-file-guard-action-delete .button {
-                border-color: #b32d2e;
-                background: #fcf0f1;
-                color: #8a2424;
-            }
+                .ht-file-guard-action-delete .button {
+                    border-color: #b32d2e;
+                    background: #fcf0f1;
+                    color: #8a2424;
+                }
 
-            .ht-file-guard-action-untrust .button,
-            .ht-file-guard-action-baseline .button {
-                border-color: #826eb4;
-                background: #f3f0fa;
-                color: #59458a;
-            }
+                .ht-file-guard-action-untrust .button,
+                .ht-file-guard-action-baseline .button {
+                    border-color: #826eb4;
+                    background: #f3f0fa;
+                    color: #59458a;
+                }
 
-            .ht-file-guard-action .button:hover,
-            .ht-file-guard-action .button:focus {
-                filter: brightness(0.95);
-            }
+                .ht-file-guard-action .button:hover,
+                .ht-file-guard-action .button:focus {
+                    filter: brightness(0.95);
+                }
 
-            .ht-file-guard-status {
-                display: inline-block;
-                margin: 2px 4px 2px 0;
-                padding: 3px 8px;
-                border: 1px solid transparent;
-                border-radius: 12px;
-                font-size: 12px;
-                font-weight: 600;
-                line-height: 1.4;
-                text-transform: capitalize;
-            }
+                .ht-file-guard-status {
+                    display: inline-block;
+                    margin: 2px 4px 2px 0;
+                    padding: 3px 8px;
+                    border: 1px solid transparent;
+                    border-radius: 12px;
+                    font-size: 12px;
+                    font-weight: 600;
+                    line-height: 1.4;
+                    text-transform: capitalize;
+                }
 
-            .ht-file-guard-status-detected,
-            .ht-file-guard-status-missing {
-                border-color: #b32d2e;
-                background: #fcf0f1;
-                color: #8a2424;
-            }
+                .ht-file-guard-status-detected,
+                .ht-file-guard-status-missing {
+                    border-color: #b32d2e;
+                    background: #fcf0f1;
+                    color: #8a2424;
+                }
 
-            .ht-file-guard-status-trusted,
-            .ht-file-guard-status-restored,
-            .ht-file-guard-status-resolved {
-                border-color: #16803c;
-                background: #e7f5ec;
-                color: #11632e;
-            }
+                .ht-file-guard-status-trusted,
+                .ht-file-guard-status-restored,
+                .ht-file-guard-status-resolved {
+                    border-color: #16803c;
+                    background: #e7f5ec;
+                    color: #11632e;
+                }
 
-            .ht-file-guard-status-quarantined {
-                border-color: #b26200;
-                background: #fff3e0;
-                color: #814900;
-            }
+                .ht-file-guard-status-quarantined {
+                    border-color: #b26200;
+                    background: #fff3e0;
+                    color: #814900;
+                }
 
-            .ht-file-guard-status-deleted {
-                border-color: #b32d2e;
-                background: #f6e1e2;
-                color: #702020;
-            }
+                .ht-file-guard-status-deleted {
+                    border-color: #b32d2e;
+                    background: #f6e1e2;
+                    color: #702020;
+                }
 
-            .ht-file-guard-status-ignored,
-            .ht-file-guard-status-unknown,
-            .ht-file-guard-status-not_scanned {
-                border-color: #646970;
-                background: #f0f0f1;
-                color: #3c434a;
-            }
+                .ht-file-guard-status-ignored,
+                .ht-file-guard-status-unknown,
+                .ht-file-guard-status-not_scanned {
+                    border-color: #646970;
+                    background: #f0f0f1;
+                    color: #3c434a;
+                }
 
-            .ht-file-guard-status-note {
-                display: inline-block;
-                margin: 2px 4px;
-                color: #11632e;
-                font-size: 12px;
-            }
-        </style>
-        <h1><?php esc_html_e('File Security Monitor', 'hocwp-theme'); ?></h1>
-        <p><?php esc_html_e('Hourly monitoring uses WordPress Cron, so scans run when the site receives a request. Findings are indicators for manual review, not proof of malware.', 'hocwp-theme'); ?></p>
-        <div class="notice notice-warning inline">
-            <p><?php esc_html_e('Lightweight scan scope: files directly in the WordPress root, directly in wp-content, and directly inside each immediate wp-content subfolder. It does not descend into plugin, theme, or uploads subfolders, so many plugin/theme source files and dated uploads are not scanned.', 'hocwp-theme'); ?></p>
-        </div>
-        <?php if (isset($notices[$notice])) : ?>
-            <div class="notice <?php echo 'error' === $notice ? 'notice-error' : 'notice-success'; ?> is-dismissible">
-                <p><?php echo esc_html($notices[$notice]); ?></p>
+                .ht-file-guard-status-note {
+                    display: inline-block;
+                    margin: 2px 4px;
+                    color: #11632e;
+                    font-size: 12px;
+                }
+            </style>
+            <h1><?php esc_html_e('File Security Monitor', 'hocwp-theme'); ?></h1>
+            <p><?php esc_html_e('Hourly monitoring uses WordPress Cron, so scans run when the site receives a request. Findings are indicators for manual review, not proof of malware.', 'hocwp-theme'); ?></p>
+            <div class="notice notice-warning inline">
+                <p><?php esc_html_e('Lightweight scan scope: files directly in the WordPress root, directly in wp-content, and directly inside each immediate wp-content subfolder. It does not descend into plugin, theme, or uploads subfolders, so many plugin/theme source files and dated uploads are not scanned.', 'hocwp-theme'); ?></p>
             </div>
-        <?php endif; ?>
-        <?php if (!empty($state['scan_error'])) : ?>
-            <div class="notice notice-warning">
-                <p><?php echo esc_html($state['scan_error']); ?></p>
-            </div>
-        <?php endif; ?>
-        <?php if (empty($state['quarantine_ready'])) : ?>
-            <div class="notice notice-error">
-                <p><?php esc_html_e('The quarantine directory or its web-access protections could not be prepared.', 'hocwp-theme'); ?></p>
-            </div>
-        <?php endif; ?>
-        <?php if (stripos($_SERVER['SERVER_SOFTWARE'] ?? '', 'nginx') !== false) : ?>
-            <div class="notice notice-warning">
-                <p><?php esc_html_e('This server appears to use Nginx. Nginx does not enforce .htaccess; configure a server-level deny rule for wp-content/quarantines. Quarantined files use a non-executable .qtn extension but may otherwise be downloadable.', 'hocwp-theme'); ?></p>
-            </div>
-        <?php endif; ?>
+            <?php if (isset($notices[$notice])) : ?>
+                <div class="notice <?php echo 'error' === $notice ? 'notice-error' : 'notice-success'; ?> is-dismissible">
+                    <p><?php echo esc_html($notices[$notice]); ?></p>
+                </div>
+            <?php endif; ?>
+            <?php if (!empty($state['scan_error'])) : ?>
+                <div class="notice notice-warning">
+                    <p><?php echo esc_html($state['scan_error']); ?></p>
+                </div>
+            <?php endif; ?>
+            <?php if (empty($state['quarantine_ready'])) : ?>
+                <div class="notice notice-error">
+                    <p><?php esc_html_e('The quarantine directory or its web-access protections could not be prepared.', 'hocwp-theme'); ?></p>
+                </div>
+            <?php endif; ?>
+            <?php if (stripos($_SERVER['SERVER_SOFTWARE'] ?? '', 'nginx') !== false) : ?>
+                <div class="notice notice-warning">
+                    <p><?php esc_html_e('This server appears to use Nginx. Nginx does not enforce .htaccess; configure a server-level deny rule for wp-content/quarantines. Quarantined files use a non-executable .qtn extension but may otherwise be downloadable.', 'hocwp-theme'); ?></p>
+                </div>
+            <?php endif; ?>
 
-        <p>
-            <strong><?php esc_html_e('Last scan:', 'hocwp-theme'); ?></strong>
-            <?php echo $state['last_scan'] ? esc_html($state['last_scan']) : esc_html__('Never', 'hocwp-theme'); ?>
-        </p>
-        <span class="ht-file-guard-action ht-file-guard-action-scan">
-            <button type="button" class="button" id="ht-file-guard-scan"><?php esc_html_e('Scan now', 'hocwp-theme'); ?></button>
-        </span>
-        <span class="ht-file-guard-action ht-file-guard-action-baseline">
-            <button type="button" class="button" id="ht-file-guard-baseline"><?php esc_html_e('Create / replace trusted baseline', 'hocwp-theme'); ?></button>
-        </span>
-        <div id="ht-file-guard-progress-wrap" hidden style="max-width:640px;margin:12px 0">
-            <progress id="ht-file-guard-progress" max="100" value="0" style="width:100%;height:20px"></progress>
-            <p id="ht-file-guard-progress-label" role="status" aria-live="polite"></p>
-        </div>
+            <p>
+                <strong><?php esc_html_e('Last scan:', 'hocwp-theme'); ?></strong>
+                <?php echo $state['last_scan'] ? esc_html($state['last_scan']) : esc_html__('Never', 'hocwp-theme'); ?>
+            </p>
+            <span class="ht-file-guard-action ht-file-guard-action-scan">
+                <button type="button" class="button" id="ht-file-guard-scan"><?php esc_html_e('Scan now', 'hocwp-theme'); ?></button>
+            </span>
+            <span class="ht-file-guard-action ht-file-guard-action-baseline">
+                <button type="button" class="button" id="ht-file-guard-baseline"><?php esc_html_e('Create / replace trusted baseline', 'hocwp-theme'); ?></button>
+            </span>
+            <div id="ht-file-guard-progress-wrap" hidden style="max-width:640px;margin:12px 0">
+                <progress id="ht-file-guard-progress" max="100" value="0" style="width:100%;height:20px"></progress>
+                <p id="ht-file-guard-progress-label" role="status" aria-live="polite"></p>
+            </div>
 
-        <h2><?php esc_html_e('Scan settings', 'hocwp-theme'); ?></h2>
-        <p><?php esc_html_e('Enter directories relative to the WordPress root, one per line. The defaults scan the WordPress root and wp-content. Each selected directory is scanned one level deep; selecting wp-content also checks files directly inside its immediate subfolders. Deeper plugin/theme folders are intentionally skipped to reduce hosting load.', 'hocwp-theme'); ?></p>
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <input type="hidden" name="action" value="ht_file_guard_action">
-            <input type="hidden" name="ht_file_guard_task" value="save_settings">
-            <?php wp_nonce_field('ht_file_guard_save_settings'); ?>
-            <p><label for="ht-file-guard-paths"><strong><?php esc_html_e('Directories to scan', 'hocwp-theme'); ?></strong></label></p>
-            <textarea id="ht-file-guard-paths" name="monitor_paths" rows="4" class="large-text code"><?php echo esc_textarea(implode("\n", (array) $state['paths'])); ?></textarea>
-            <p><label for="ht-file-guard-names"><strong><?php esc_html_e('Exact filenames to flag (one per line; no automatic deletion)', 'hocwp-theme'); ?></strong></label></p>
-            <textarea id="ht-file-guard-names" name="blocked_names" rows="4" class="large-text code"><?php echo esc_textarea(implode("\n", (array) $state['blocked_names'])); ?></textarea>
-            <?php submit_button(__('Save settings', 'hocwp-theme')); ?>
-        </form>
+            <h2><?php esc_html_e('Scan settings', 'hocwp-theme'); ?></h2>
+            <p><?php esc_html_e('Enter directories relative to the WordPress root, one per line. The defaults scan the WordPress root and wp-content. Each selected directory is scanned one level deep; selecting wp-content also checks files directly inside its immediate subfolders. Deeper plugin/theme folders are intentionally skipped to reduce hosting load.', 'hocwp-theme'); ?></p>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="ht_file_guard_action">
+                <input type="hidden" name="ht_file_guard_task" value="save_settings">
+                <?php wp_nonce_field('ht_file_guard_save_settings'); ?>
+                <p><label for="ht-file-guard-paths"><strong><?php esc_html_e('Directories to scan', 'hocwp-theme'); ?></strong></label></p>
+                <textarea id="ht-file-guard-paths" name="monitor_paths" rows="4" class="large-text code"><?php echo esc_textarea(implode("\n", (array) $state['paths'])); ?></textarea>
+                <p><label for="ht-file-guard-names"><strong><?php esc_html_e('Exact filenames to flag (one per line; no automatic deletion)', 'hocwp-theme'); ?></strong></label></p>
+                <textarea id="ht-file-guard-names" name="blocked_names" rows="4" class="large-text code"><?php echo esc_textarea(implode("\n", (array) $state['blocked_names'])); ?></textarea>
+                <?php submit_button(__('Save settings', 'hocwp-theme')); ?>
+            </form>
 
-        <h2><?php esc_html_e('Findings', 'hocwp-theme'); ?></h2>
-        <table class="widefat striped">
-            <thead>
-                <tr>
-                    <th><?php esc_html_e('Detected / last seen', 'hocwp-theme'); ?></th>
-                    <th><?php esc_html_e('File', 'hocwp-theme'); ?></th>
-                    <th><?php esc_html_e('Reason', 'hocwp-theme'); ?></th>
-                    <th><?php esc_html_e('SHA-256', 'hocwp-theme'); ?></th>
-                    <th><?php esc_html_e('Status / actions', 'hocwp-theme'); ?></th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($state['findings'])) : ?>
+            <h2><?php esc_html_e('Findings', 'hocwp-theme'); ?></h2>
+            <table class="widefat striped">
+                <thead>
                     <tr>
-                        <td colspan="5"><?php esc_html_e('No findings recorded yet. A clean result does not guarantee that the site is malware-free.', 'hocwp-theme'); ?></td>
+                        <th><?php esc_html_e('Detected / last seen', 'hocwp-theme'); ?></th>
+                        <th><?php esc_html_e('File', 'hocwp-theme'); ?></th>
+                        <th><?php esc_html_e('Reason', 'hocwp-theme'); ?></th>
+                        <th><?php esc_html_e('SHA-256', 'hocwp-theme'); ?></th>
+                        <th><?php esc_html_e('Status / actions', 'hocwp-theme'); ?></th>
                     </tr>
-                <?php else : ?>
-                    <?php foreach ($state['findings'] as $finding) : ?>
+                </thead>
+                <tbody>
+                    <?php if (empty($state['findings'])) : ?>
                         <tr>
-                            <td><?php echo esc_html(($finding['detected_at'] ?? '') . "\n" . ($finding['last_seen'] ?? '')); ?></td>
-                            <td><code><?php echo esc_html($finding['path'] ?? ''); ?></code><br><?php echo esc_html(size_format((int) ($finding['size'] ?? 0))); ?></td>
-                            <td><?php echo esc_html($finding['reason'] ?? ''); ?></td>
-                            <td><code><?php echo esc_html($finding['hash'] ?? ''); ?></code></td>
-                            <td>
-                                <span class="ht-file-guard-status ht-file-guard-status-<?php echo esc_attr(sanitize_html_class($finding['status'] ?? 'unknown')); ?>">
-                                    <?php echo esc_html($finding['status'] ?? 'unknown'); ?>
-                                </span>
-                                <?php if ('detected' === ($finding['status'] ?? '')) : ?>
-                                    <?php ht_file_guard_action_form('trust', __('Trust this exact version', 'hocwp-theme'), $finding['id'], __('Trust only this exact file content (SHA-256). A future change to the file will be reported.', 'hocwp-theme')); ?>
-                                    <?php if (ht_file_guard_can_quarantine($finding['path'] ?? '')) : ?>
-                                        <?php ht_file_guard_action_form('quarantine', __('Quarantine', 'hocwp-theme'), $finding['id']); ?>
-                                    <?php else : ?>
-                                        <p><?php esc_html_e('Protected code: reinstall it from a trusted source instead of moving it.', 'hocwp-theme'); ?></p>
-                                    <?php endif; ?>
-                                    <?php ht_file_guard_action_form('ignore', __('Mark reviewed', 'hocwp-theme'), $finding['id']); ?>
-                                <?php elseif ('quarantined' === ($finding['status'] ?? '')) : ?>
-                                    <?php ht_file_guard_action_form('restore', __('Restore', 'hocwp-theme'), $finding['id']); ?>
-                                    <?php ht_file_guard_action_form('delete', __('Delete permanently', 'hocwp-theme'), $finding['id'], __('Permanently delete the quarantined file? This cannot be undone.', 'hocwp-theme')); ?>
-                                <?php elseif ('trusted' === ($finding['status'] ?? '')) : ?>
-                                    <span class="ht-file-guard-status-note"><?php esc_html_e('This exact file version is trusted; a content change will be scanned again.', 'hocwp-theme'); ?></span>
-                                    <?php ht_file_guard_action_form('untrust', __('Remove trust', 'hocwp-theme'), $finding['id']); ?>
-                                <?php endif; ?>
-                                <?php if (!empty($finding['quarantine_file'])) : ?><br><code><?php echo esc_html($finding['quarantine_file']); ?></code><?php endif; ?>
-                            </td>
+                            <td colspan="5"><?php esc_html_e('No findings recorded yet. A clean result does not guarantee that the site is malware-free.', 'hocwp-theme'); ?></td>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-    <script>
-        (function() {
-            var scanButton = document.getElementById('ht-file-guard-scan');
-            var baselineButton = document.getElementById('ht-file-guard-baseline');
-            var progressWrap = document.getElementById('ht-file-guard-progress-wrap');
-            var progress = document.getElementById('ht-file-guard-progress');
-            var progressLabel = document.getElementById('ht-file-guard-progress-label');
-            var nonce = <?php echo wp_json_encode(wp_create_nonce('ht_file_guard_ajax_scan')); ?>;
-            var running = false;
+                    <?php else : ?>
+                        <?php foreach ($state['findings'] as $finding) : ?>
+                            <tr>
+                                <td><?php echo esc_html(($finding['detected_at'] ?? '') . "\n" . ($finding['last_seen'] ?? '')); ?></td>
+                                <td><code><?php echo esc_html($finding['path'] ?? ''); ?></code><br><?php echo esc_html(size_format((int) ($finding['size'] ?? 0))); ?></td>
+                                <td><?php echo esc_html($finding['reason'] ?? ''); ?></td>
+                                <td><code><?php echo esc_html($finding['hash'] ?? ''); ?></code></td>
+                                <td>
+                                    <span class="ht-file-guard-status ht-file-guard-status-<?php echo esc_attr(sanitize_html_class($finding['status'] ?? 'unknown')); ?>">
+                                        <?php echo esc_html($finding['status'] ?? 'unknown'); ?>
+                                    </span>
+                                    <?php if ('detected' === ($finding['status'] ?? '')) : ?>
+                                        <?php ht_file_guard_action_form('trust', __('Trust this exact version', 'hocwp-theme'), $finding['id'], __('Trust only this exact file content (SHA-256). A future change to the file will be reported.', 'hocwp-theme')); ?>
+                                        <?php if (ht_file_guard_can_quarantine($finding['path'] ?? '')) : ?>
+                                            <?php ht_file_guard_action_form('quarantine', __('Quarantine', 'hocwp-theme'), $finding['id']); ?>
+                                        <?php else : ?>
+                                            <p><?php esc_html_e('Protected code: reinstall it from a trusted source instead of moving it.', 'hocwp-theme'); ?></p>
+                                        <?php endif; ?>
+                                        <?php ht_file_guard_action_form('ignore', __('Mark reviewed', 'hocwp-theme'), $finding['id']); ?>
+                                    <?php elseif ('quarantined' === ($finding['status'] ?? '')) : ?>
+                                        <?php ht_file_guard_action_form('restore', __('Restore', 'hocwp-theme'), $finding['id']); ?>
+                                        <?php ht_file_guard_action_form('delete', __('Delete permanently', 'hocwp-theme'), $finding['id'], __('Permanently delete the quarantined file? This cannot be undone.', 'hocwp-theme')); ?>
+                                    <?php elseif ('trusted' === ($finding['status'] ?? '')) : ?>
+                                        <span class="ht-file-guard-status-note"><?php esc_html_e('This exact file version is trusted; a content change will be scanned again.', 'hocwp-theme'); ?></span>
+                                        <?php ht_file_guard_action_form('untrust', __('Remove trust', 'hocwp-theme'), $finding['id']); ?>
+                                    <?php endif; ?>
+                                    <?php if (!empty($finding['quarantine_file'])) : ?><br><code><?php echo esc_html($finding['quarantine_file']); ?></code><?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <script>
+            (function() {
+                var scanButton = document.getElementById('ht-file-guard-scan');
+                var baselineButton = document.getElementById('ht-file-guard-baseline');
+                var progressWrap = document.getElementById('ht-file-guard-progress-wrap');
+                var progress = document.getElementById('ht-file-guard-progress');
+                var progressLabel = document.getElementById('ht-file-guard-progress-label');
+                var nonce = <?php echo wp_json_encode(wp_create_nonce('ht_file_guard_ajax_scan')); ?>;
+                var running = false;
 
-            function post(action, values) {
-                var body = new URLSearchParams(values || {});
-                body.append('action', action);
-                body.append('nonce', nonce);
+                function post(action, values) {
+                    var body = new URLSearchParams(values || {});
+                    body.append('action', action);
+                    body.append('nonce', nonce);
 
-                return fetch(ajaxurl, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
-                    },
-                    body: body.toString()
-                }).then(function(response) {
-                    return response.json();
-                }).then(function(response) {
-                    if (!response.success) {
-                        var message = response.data && response.data.message ?
-                            response.data.message :
-                            '<?php echo esc_js(__('The scan request failed.', 'hocwp-theme')); ?>';
-                        throw new Error(message);
-                    }
+                    return fetch(ajaxurl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                        },
+                        body: body.toString()
+                    }).then(function(response) {
+                        return response.json();
+                    }).then(function(response) {
+                        if (!response.success) {
+                            var message = response.data && response.data.message ?
+                                response.data.message :
+                                '<?php echo esc_js(__('The scan request failed.', 'hocwp-theme')); ?>';
+                            throw new Error(message);
+                        }
 
-                    return response.data;
-                });
-            }
+                        return response.data;
+                    });
+                }
 
-            function updateProgress(data) {
-                progress.value = data.percent || 0;
-                progressLabel.textContent = (data.percent || 0) + '% — ' +
-                    (data.processed || 0) + ' / ' + (data.total || 0) +
-                    ' files; ' + (data.files_scanned || 0) + ' scanned';
-            }
+                function updateProgress(data) {
+                    progress.value = data.percent || 0;
+                    progressLabel.textContent = (data.percent || 0) + '% — ' +
+                        (data.processed || 0) + ' / ' + (data.total || 0) +
+                        ' files; ' + (data.files_scanned || 0) + ' scanned';
+                }
 
-            function processBatch(jobId) {
-                return post('ht_file_guard_scan_batch', {
-                    job_id: jobId
-                }).then(function(data) {
-                    updateProgress(data);
+                function processBatch(jobId) {
+                    return post('ht_file_guard_scan_batch', {
+                        job_id: jobId
+                    }).then(function(data) {
+                        updateProgress(data);
 
-                    if (data.done) {
-                        progressLabel.textContent += '. ' + (data.pending || 0) + ' finding(s) need review.' +
-                            (data.errors ? ' ' + data.errors + ' scan error(s).' : '');
-                        window.setTimeout(function() {
-                            window.location.reload();
-                        }, 700);
+                        if (data.done) {
+                            progressLabel.textContent += '. ' + (data.pending || 0) + ' finding(s) need review.' +
+                                (data.errors ? ' ' + data.errors + ' scan error(s).' : '');
+                            window.setTimeout(function() {
+                                window.location.reload();
+                            }, 700);
+                            return;
+                        }
+
+                        return processBatch(jobId);
+                    });
+                }
+
+                function startScan(createBaseline) {
+                    if (running) {
                         return;
                     }
 
-                    return processBatch(jobId);
-                });
-            }
+                    if (
+                        createBaseline &&
+                        !window.confirm('<?php echo esc_js(__('Only create a baseline after verifying the site is clean. Continue?', 'hocwp-theme')); ?>')
+                    ) {
+                        return;
+                    }
 
-            function startScan(createBaseline) {
-                if (running) {
-                    return;
-                }
+                    running = true;
+                    scanButton.disabled = true;
+                    baselineButton.disabled = true;
+                    progressWrap.hidden = false;
+                    progress.value = 0;
+                    progressLabel.textContent = '<?php echo esc_js(__('Preparing scan...', 'hocwp-theme')); ?>';
 
-                if (
-                    createBaseline &&
-                    !window.confirm('<?php echo esc_js(__('Only create a baseline after verifying the site is clean. Continue?', 'hocwp-theme')); ?>')
-                ) {
-                    return;
-                }
-
-                running = true;
-                scanButton.disabled = true;
-                baselineButton.disabled = true;
-                progressWrap.hidden = false;
-                progress.value = 0;
-                progressLabel.textContent = '<?php echo esc_js(__('Preparing scan...', 'hocwp-theme')); ?>';
-
-                post('ht_file_guard_start_scan', {
-                        create_baseline: createBaseline ? '1' : ''
-                    })
-                    .then(function(job) {
-                        updateProgress({
-                            percent: job.total ? Math.floor((job.processed / job.total) * 100) : 0,
-                            processed: job.processed,
-                            total: job.total,
-                            files_scanned: 0
+                    post('ht_file_guard_start_scan', {
+                            create_baseline: createBaseline ? '1' : ''
+                        })
+                        .then(function(job) {
+                            updateProgress({
+                                percent: job.total ? Math.floor((job.processed / job.total) * 100) : 0,
+                                processed: job.processed,
+                                total: job.total,
+                                files_scanned: 0
+                            });
+                            return processBatch(job.job_id);
+                        })
+                        .catch(function(error) {
+                            progressLabel.textContent = error.message;
+                            scanButton.disabled = false;
+                            baselineButton.disabled = false;
+                            running = false;
                         });
-                        return processBatch(job.job_id);
-                    })
-                    .catch(function(error) {
-                        progressLabel.textContent = error.message;
-                        scanButton.disabled = false;
-                        baselineButton.disabled = false;
-                        running = false;
-                    });
-            }
+                }
 
-            scanButton.addEventListener('click', function() {
-                startScan(false);
-            });
-            baselineButton.addEventListener('click', function() {
-                startScan(true);
-            });
-        }());
-    </script>
-<?php
+                scanButton.addEventListener('click', function() {
+                    startScan(false);
+                });
+                baselineButton.addEventListener('click', function() {
+                    startScan(true);
+                });
+            }());
+        </script>
+    <?php
 }
 
 function ht_file_guard_register_admin()
