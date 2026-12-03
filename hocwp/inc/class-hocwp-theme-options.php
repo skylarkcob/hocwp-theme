@@ -1,22 +1,22 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) {
+if (! defined('ABSPATH')) {
 	exit; // Exit if accessed directly
 }
 
-class HOCWP_Theme_Options {
+class HOCWP_Theme_Options
+{
 	protected static $instance;
 
-	public static function get_instance() {
-		if ( ! ( self::$instance instanceof self ) ) {
+	public static function get_instance()
+	{
+		if (! (self::$instance instanceof self)) {
 			self::$instance = new self();
 		}
 
 		return self::$instance;
 	}
 
-	public function __construct() {
-
-	}
+	public function __construct() {}
 
 	/**
 	 * Update theme options or any key value in options.
@@ -28,24 +28,25 @@ class HOCWP_Theme_Options {
 	 *
 	 * @return bool|null Updated result.
 	 */
-	public function update( $key, $value, $tab = null, $options = null ) {
-		if ( ht()->is_array_key_valid( $key ) && null !== $value ) {
-			if ( ! ht()->array_has_value( $options ) ) {
+	public function update($key, $value, $tab = null, $options = null)
+	{
+		if (ht()->is_array_key_valid($key) && null !== $value) {
+			if (! ht()->array_has_value($options)) {
 				$options = $this->get();
 			}
 
-			if ( null == $tab ) {
-				$options[ $key ] = $value;
+			if (null == $tab) {
+				$options[$key] = $value;
 			} else {
-				$options[ $tab ][ $key ] = $value;
+				$options[$tab][$key] = $value;
 			}
 		}
 
-		if ( null === $options ) {
+		if (null === $options) {
 			return null;
 		}
 
-		return update_option( hocwp_theme()->get_prefix(), $options );
+		return update_option(hocwp_theme()->get_prefix(), $options);
 	}
 
 	/**
@@ -56,30 +57,31 @@ class HOCWP_Theme_Options {
 	 *
 	 * @return array|mixed|string
 	 */
-	public function get_page_options( $tab_name = '', $post_id = '', $option_base = '' ) {
-		if ( ! is_null( $post_id ) && empty( $post_id ) ) {
+	public function get_page_options($tab_name = '', $post_id = '', $option_base = '')
+	{
+		if (! is_null($post_id) && empty($post_id)) {
 			$post_id = get_the_ID();
 		}
 
-		$obj = get_post( $post_id );
+		$obj = get_post($post_id);
 
-		if ( empty( $tab_name ) && $obj instanceof WP_Post ) {
-			if ( empty( $option_base ) ) {
+		if (empty($tab_name) && $obj instanceof WP_Post) {
+			if (empty($option_base)) {
 				$option_base = 'page_' . $post_id;
 			} else {
-				$option_base = str_replace( array(
+				$option_base = str_replace(array(
 					'post_name',
 					'ID'
 				), array(
 					$obj->post_name,
 					$obj->ID
-				), $option_base );
+				), $option_base);
 			}
 
-			return ht_options()->get( $option_base );
+			return ht_options()->get($option_base);
 		}
 
-		return ht_options()->get( $tab_name );
+		return ht_options()->get($tab_name);
 	}
 
 	/**
@@ -90,14 +92,51 @@ class HOCWP_Theme_Options {
 	 *
 	 * @return array|mixed|string Full options array or a value of key.
 	 */
-	public function get( $key = null, $default = '' ) {
+	public function get($key = null, $default = '')
+	{
 		$options = hocwp_theme()->get_options();
 
-		if ( ht()->is_array_key_valid( $key ) ) {
-			$options = ht()->get_value_in_array( $options, $key, $default );
+		if (ht()->is_array_key_valid($key)) {
+			$options = ht()->get_value_in_array($options, $key, $default);
 		}
 
 		return $options;
+	}
+
+	/**
+	 * Get theme settings from ACF/SCF options page.
+	 *
+	 * @param string $name Field name.
+	 * @param mixed $default Default value.
+	 *
+	 * @return mixed
+	 */
+	public function get_theme_settings($name, $default = '')
+	{
+		if (! function_exists('get_field')) {
+			return $default;
+		}
+
+		$value = get_field($name, 'option');
+
+		if (null === $value || false === $value || '' === $value || array() === $value) {
+			return $default;
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Alias Function of get_theme_settings.
+	 *
+	 * @param string $name Field name.
+	 * @param mixed $default Default value.
+	 *
+	 * @return mixed
+	 */
+	public function get_field($name, $default = '')
+	{
+		return $this->get_theme_settings($name, $default);
 	}
 
 	/**
@@ -109,77 +148,86 @@ class HOCWP_Theme_Options {
 	 *
 	 * @return mixed|array Option value in a tab. If key is invalid, tab options will be returned.
 	 */
-	public function get_tab( $key = null, $default = '', $tab = 'general' ) {
-		if ( ! ht()->is_array_key_valid( $key ) ) {
-			return $this->get( $tab );
+	public function get_tab($key = null, $default = '', $tab = 'general')
+	{
+		if (! ht()->is_array_key_valid($key)) {
+			return $this->get($tab);
 		}
 
-		return ht_util()->get_theme_option( $key, $default, $tab );
+		return ht_util()->get_theme_option($key, $default, $tab);
 	}
 
-	public function get_default( $key = null ) {
+	public function get_default($key = null)
+	{
 		$defaults = hocwp_theme_object()->defaults;
 
-		if ( ht()->is_array_key_valid( $key ) ) {
-			$defaults = $defaults[ $key ] ?? '';
+		if (ht()->is_array_key_valid($key)) {
+			$defaults = $defaults[$key] ?? '';
 		}
 
 		return $defaults;
 	}
 
-	public function get_home( $key = null, $default = '' ) {
-		return ht_util()->get_theme_option( $key, $default, 'home' );
+	public function get_home($key = null, $default = '')
+	{
+		return ht_util()->get_theme_option($key, $default, 'home');
 	}
 
-	public function get_general( $key = null, $default = '' ) {
-		return ht_util()->get_theme_option( $key, $default );
+	public function get_general($key = null, $default = '')
+	{
+		return ht_util()->get_theme_option($key, $default);
 	}
 
-	public function check_page_valid( $page, $check_current_page = false, $page_template = true ) {
-		return ht_util()->check_page_valid( $page, $check_current_page, $page_template );
+	public function check_page_valid($page, $check_current_page = false, $page_template = true)
+	{
+		return ht_util()->check_page_valid($page, $check_current_page, $page_template);
 	}
 
-	public function check_post_valid( $id_or_object, $post_type = null ) {
-		return ht_util()->check_post_valid( $id_or_object, $post_type );
+	public function check_post_valid($id_or_object, $post_type = null)
+	{
+		return ht_util()->check_post_valid($id_or_object, $post_type);
 	}
 
-	public function get_google_api_key( $restriction = '' ) {
-		$options = $this->get_tab( null, '', 'social' );
+	public function get_google_api_key($restriction = '')
+	{
+		$options = $this->get_tab(null, '', 'social');
 
 		$key  = $options['google_api_key'] ?? '';
 		$http = $options['google_api_key_http'] ?? '';
 		$ip   = $options['google_api_key_ip'] ?? '';
 
-		if ( 'http' == $restriction || 'http_referrer' == $restriction ) {
-			if ( empty( $http ) ) {
+		if ('http' == $restriction || 'http_referrer' == $restriction) {
+			if (empty($http)) {
 				$http = $key;
 			}
 
 			return $http;
-		} elseif ( 'ip' == $restriction || 'ip_address' == $restriction ) {
-			if ( empty( $ip ) ) {
+		} elseif ('ip' == $restriction || 'ip_address' == $restriction) {
+			if (empty($ip)) {
 				$ip = $key;
 			}
 
 			return $ip;
 		}
 
-		if ( empty( $key ) ) {
+		if (empty($key)) {
 			$key = $http;
 		}
 
-		if ( empty( $key ) ) {
+		if (empty($key)) {
 			$key = $ip;
 		}
 
 		return $key;
 	}
 
-	public function get_name() {
+	public function get_name()
+	{
 		return hocwp_theme()->get_prefix();
 	}
 }
 
-function ht_options() {
+function ht_options()
+{
 	return HOCWP_Theme_Options::get_instance();
 }

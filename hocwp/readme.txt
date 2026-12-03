@@ -1,4 +1,8 @@
 == Changelog ==
+= 7.1.2 =
+* 03/12/2026: Update dev functions.
+* 03/12/2026: Add function to get value from theme settings page created by ACF/SCF.
+
 = 7.1.1 =
 * 02/11/2026: Load hocwp-theme script in administration tools page.
 * 02/11/2026: Update debug function.
