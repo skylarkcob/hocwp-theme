@@ -851,11 +851,13 @@ add_action('login_form_ht_email_2fa_verify', function () {
     $redirect_to = isset($_REQUEST['redirect_to']) && is_string($_REQUEST['redirect_to'])
         ? wp_unslash($_REQUEST['redirect_to'])
         : '';
+
     $form_action = add_query_arg(
         'action',
         'ht_email_2fa_verify',
         site_url('wp-login.php', 'login_post')
     );
+
     login_header(__('Email verification', 'hocwp-theme'));
     ?>
         <form name="ht-email-2fa-form" id="loginform" action="<?php echo esc_url($form_action); ?>" method="post">
@@ -875,6 +877,11 @@ add_action('login_form_ht_email_2fa_verify', function () {
     login_footer('ht-email-2fa-pin');
     exit;
 });
+
+function ht_email_pin_admin_url()
+{
+    return admin_url('users.php');
+}
 
 function ht_email_2fa_handle_admin_action()
 {
@@ -978,10 +985,12 @@ function ht_email_2fa_handle_admin_action()
 
     if ($reauthenticate) {
         wp_logout();
+
         $redirect_to = add_query_arg([
             'page' => 'ht-email-2fa',
             'ht_email_2fa_notice' => $notice,
-        ], admin_url('index.php'));
+        ], ht_email_pin_admin_url());
+
         wp_safe_redirect(wp_login_url($redirect_to));
         exit;
     }
@@ -989,7 +998,8 @@ function ht_email_2fa_handle_admin_action()
     wp_safe_redirect(add_query_arg([
         'page' => 'ht-email-2fa',
         'ht_email_2fa_notice' => $notice,
-    ], admin_url('index.php')));
+    ], ht_email_pin_admin_url()));
+
     exit;
 }
 
@@ -1068,7 +1078,7 @@ function ht_email_2fa_admin_page()
 function ht_email_2fa_register_admin_page()
 {
     add_submenu_page(
-        'index.php',
+        'users.php',
         __('Administrator email two-step login', 'hocwp-theme'),
         __('Email 2-Step Login', 'hocwp-theme'),
         'manage_options',
